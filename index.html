@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Rekrutmen — PT. Syah Perdana Abadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+    }
+    .soft-scrollbar::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .soft-scrollbar::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.7);
+      border-radius: 999px;
+    }
+    .soft-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+    .soft-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.65);
+    }
+  </style>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const IS_PREVIEW = false;
+    const SUPABASE_URL = "https://emhcbjtsegwfvekivgku.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ZcG2hScvn2XODZEfPd0jPw_Dpy1lwRy";
+
+    const supabase = (!IS_PREVIEW && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("MASUKKAN_"))
+      ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const MITRA_LIST = ["PT. AMM site MHU", "PT. AMM site IPT"];
+    const DEPT_LIST = [
+      "ENGINEERING", "HCGA", "PLANT", "PRODUKSI", "SHE",
+      "FAW", "SCM", "ICT MD", "COE", "FA&LOG"
+    ];
+    const POSISI_LIST = [
+      "CCR", "HELPER SURVEY", "DRIVER LV", "ADMIN CCR", "ELEKTRIK", "GARDENER",
+      "HELPER GA", "ADMIN EXTERNAL", "ADMIN HCGA", "DRIVER WT FUSO", "HELPER TYRE",
+      "ADMIN PE", "ADMIN TYRE", "ADMIN OPD", "ADMIN MEDIK", "HELPER SHE", "ADMIN KOP",
+      "ADMIN MULTIMEDIA", "WAREHOUSEMAN", "ADMIN FAT", "FUELMAN", "ADMIN INVENTORY",
+      "ADMIN PURCHASING", "HELPER PIT CONTROL", "ADMIN ENGGINEERING", "SECURITY",
+      "CARPENTER", "ADMIN HC", "ADMIN GA", "KOORDINATOR SECURITY", "HELPER ELECTRIC",
+      "ADMIN PLANT", "ASSISTANT PLANNER", "ADMIN BASE CONTROL", "HELPER MECHANIC",
+      "TOOLMAN", "ADMIN PRODUKSI", "SPOTTER", "CHECKER", "HELPER DRILLING",
+      "HELPER PORT", "HELPER PIT SERVICE", "HELPER BLASTING", "ADMIN SHE",
+      "ADMIN WAREHOUSE", "HELPER ICT"
+    ];
+    const STATUS_PTK_LIST = [
+      "Belum diproses",
+      "Sedang diproses",
+      "Selesai Proses",
+      "Batal",
+      "Hold"
+    ];
+    const TAHAPAN_LIST = [
+      "CALL",
+      "PEMBERKASAN",
+      "INTERVIEW USER & SPA",
+      "TEST TEORI / PRAKTEK",
+      "MCU",
+      "HASIL MCU (FOLLOW UP / FIT)",
+      "INDUKSI",
+      "PKWT"
+    ];
+    const JENIS_KELAMIN_LIST = ["Laki-laki", "Perempuan"];
+    const STATUS_PERNIKAHAN_LIST = ["Lajang", "Menikah", "Cerai Hidup", "Cerai Mati"];
+    const AGAMA_LIST = ["Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu", "Lainnya"];
+    const PENDIDIKAN_LIST = ["SD", "SMP", "SMA/SMK", "D1", "D2", "D3", "D4", "S1", "S2", "S3"];
+    const HASIL_MCU_LIST = ["Fit", "Follow Up", "Unfit"];
+    const STATUS_AKHIR_PROSES_LIST = ["Proses", "Hired", "Gugur / Reject", "Hold"];
+
+    try {
+      const manifestData = {
+        name: "SPA Recruitment Monitoring",
+        short_name: "SPA Rekrutmen",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#f8fafc",
+        theme_color: "#0f172a",
+        icons: []
+      };
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestData));
+      document.head.appendChild(manifestLink);
+
+      if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+        const swCode = `
+          self.addEventListener('install', (e) => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', (e) => {});
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    } catch (_) {}
+
+    let state = {
+      session: null,
+      activeMenu: "dashboard",
+      ptk: [],
+      candidates: [],
+      processes: [],
+      users: [],
+      filterMitra: "ALL",
+      searchQuery: "",
+      loading: false,
+      errorMsg: "",
+      editingPtkId: null,
+      editingCandidateId: null,
+      editingProcessId: null
+    };
+
+    let charts = { overview: null, domisili: null };
+
+    function escapeAttr(val) {
+      if (val === null || val === undefined) return "";
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function normalizeDateInput(val) {
+      if (!val) return "";
+      const str = String(val).trim();
+      const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+      return match ? match[1] : "";
+    }
+
+    function normalizeStatusPtk(rawStatus) {
+      const s = (rawStatus || "").trim().toLowerCase();
+      if (s === "batal" || s === "cancel") return "Batal";
+      if (s === "hold") return "Hold";
+      if (s === "selesai proses" || s === "closed" || s === "terpenuhi") return "Selesai Proses";
+      if (s === "sedang diproses" || s === "proses" || s === "on process") return "Sedang diproses";
+      return "Belum diproses";
+    }
+
+    function getEffectivePtkStatus(ptk, allProcesses = state.processes) {
+      const baseStatus = normalizeStatusPtk(ptk.status_ptk);
+      if (baseStatus === "Batal" || baseStatus === "Hold") {
+        return baseStatus;
+      }
+      const related = allProcesses.filter(pr => pr.ptk_id === ptk.id);
+      const hiredCount = related.filter(pr =>
+        pr.status_pkwt === "Signed / Hired" && Boolean(pr.tgl_pkwt)
+      ).length;
+      const activeCount = related.filter(pr =>
+        pr.status_akhir === "Proses" ||
+        Boolean(pr.status_call || pr.status_pemberkasan || pr.status_interview || pr.status_test || pr.status_mcu || pr.hasil_mcu || pr.status_induksi || pr.status_pkwt)
+      ).length;
+      const target = Math.max(1, parseInt(ptk.jumlah, 10) || 1);
+
+      if (baseStatus === "Selesai Proses" || hiredCount >= target) {
+        return "Selesai Proses";
+      }
+      if (baseStatus === "Sedang diproses" || hiredCount > 0 || activeCount > 0) {
+        return "Sedang diproses";
+      }
+      return "Belum diproses";
+    }
+
+    function getPtkProgressSummary(ptk, allProcesses = state.processes) {
+      const related = allProcesses.filter(pr => pr.ptk_id === ptk.id);
+      const hiredCount = related.filter(pr =>
+        pr.status_pkwt === "Signed / Hired" && Boolean(pr.tgl_pkwt)
+      ).length;
+      const activeCount = related.filter(pr => pr.status_akhir === "Proses").length;
+      const target = Math.max(1, parseInt(ptk.jumlah, 10) || 1);
+      return { hiredCount, activeCount, target, totalLinked: related.length };
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === "Selesai Proses") return "bg-emerald-50 text-emerald-700 border border-emerald-200/80";
+      if (status === "Sedang diproses") return "bg-sky-50 text-sky-700 border border-sky-200/80";
+      if (status === "Batal") return "bg-rose-50 text-rose-700 border border-rose-200/80";
+      if (status === "Hold") return "bg-slate-200/80 text-slate-700 border border-slate-300/80";
+      return "bg-amber-50 text-amber-700 border border-amber-200/80";
+    }
+
+    async function syncPtkStatusWithProcesses(ptkId) {
+      if (!supabase || !ptkId) return;
+      try {
+        const [{ data: ptkRow }, { data: procRows }] = await Promise.all([
+          supabase.from("ptk_requests").select("*").eq("id", ptkId).maybeSingle(),
+          supabase.from("recruitment_processes").select("*").eq("ptk_id", ptkId)
+        ]);
+        if (!ptkRow) return;
+        const currentNorm = normalizeStatusPtk(ptkRow.status_ptk);
+        if (currentNorm === "Batal" || currentNorm === "Hold") return;
+
+        const nextStatus = getEffectivePtkStatus(ptkRow, procRows || []);
+        if (nextStatus !== currentNorm) {
+          await supabase.from("ptk_requests").update({ status_ptk: nextStatus }).eq("id", ptkId);
+        }
+      } catch (_) {}
+    }
+
+    function getAllDepts() {
+      const set = new Set(DEPT_LIST);
+      state.ptk.forEach(p => {
+        if (p.dept && p.dept.trim()) set.add(p.dept.trim().toUpperCase());
+      });
+      return Array.from(set);
+    }
+
+    function getAllPositions() {
+      const set = new Set(POSISI_LIST);
+      state.ptk.forEach(p => {
+        if (p.permintaan && p.permintaan.trim()) set.add(p.permintaan.trim().toUpperCase());
+      });
+      return Array.from(set);
+    }
+
+    function getAllowedMitras() {
+      if (!state.session) return [];
+      if (state.session.type === "admin" || state.session.role_scope === "ALL") {
+        return MITRA_LIST;
+      }
+      if (state.session.role_scope === "MHU") return ["PT. AMM site MHU"];
+      if (state.session.role_scope === "IPT") return ["PT. AMM site IPT"];
+      return [];
+    }
+
+    function isMitraVisible(mitra) {
+      const allowed = getAllowedMitras();
+      if (!allowed.includes(mitra)) return false;
+      if (state.filterMitra !== "ALL" && mitra !== state.filterMitra) return false;
+      return true;
+    }
+
+    window.updateCandidateAge = function (tglVal) {
+      const usiaEl = document.getElementById("cand-usia");
+      if (!usiaEl) return;
+      if (!tglVal) {
+        usiaEl.value = "";
+        return;
+      }
+      const dob = new Date(tglVal);
+      if (isNaN(dob.getTime())) return;
+      const diff = Date.now() - dob.getTime();
+      usiaEl.value = Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25)));
+    };
+
+    window.updateCandidateBmi = function () {
+      const tbEl = document.getElementById("cand-tb");
+      const bbEl = document.getElementById("cand-bb");
+      const bmiEl = document.getElementById("cand-bmi");
+      if (!tbEl || !bbEl || !bmiEl) return;
+      const tb = parseFloat(tbEl.value);
+      const bb = parseFloat(bbEl.value);
+      if (tb > 0 && bb > 0) {
+        const m = tb / 100;
+        bmiEl.value = (bb / (m * m)).toFixed(2);
+      } else {
+        bmiEl.value = "";
+      }
+    };
+
+    window.startEditPtk = function (id) {
+      state.editingPtkId = id;
+      render();
+      const formEl = document.getElementById("ptk-form-card");
+      if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.cancelEditPtk = function () {
+      state.editingPtkId = null;
+      render();
+    };
+
+    window.startEditCandidate = function (id) {
+      state.editingCandidateId = id;
+      render();
+      const formEl = document.getElementById("candidate-form-card");
+      if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.cancelEditCandidate = function () {
+      state.editingCandidateId = null;
+      render();
+    };
+
+    window.startEditProcess = function (id) {
+      state.editingProcessId = id;
+      render();
+      const formEl = document.getElementById("process-form-card");
+      if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.cancelEditProcess = function () {
+      state.editingProcessId = null;
+      render();
+    };
+
+    async function loadAllData() {
+      if (IS_PREVIEW) return;
+      if (!supabase) {
+        state.errorMsg = "Konfigurasi SUPABASE_URL atau SUPABASE_ANON_KEY belum diisi dengan benar.";
+        render();
+        return;
+      }
+      state.loading = true;
+      state.errorMsg = "";
+      render();
+      try {
+        const [ptkRes, candRes, procRes, usrRes] = await Promise.all([
+          supabase.from("ptk_requests").select("*").order("created_at", { ascending: false }),
+          supabase.from("candidates").select("*").order("created_at", { ascending: false }),
+          supabase.from("recruitment_processes").select("*").order("created_at", { ascending: false }),
+          state.session?.type === "admin"
+            ? supabase.from("app_users").select("*").order("created_at", { ascending: false })
+            : Promise.resolve({ data: [], error: null })
+        ]);
+        if (ptkRes.error) throw ptkRes.error;
+        if (candRes.error) throw candRes.error;
+        if (procRes.error) throw procRes.error;
+        if (usrRes.error) throw usrRes.error;
+
+        state.ptk = ptkRes.data || [];
+        state.candidates = candRes.data || [];
+        state.processes = procRes.data || [];
+        state.users = usrRes.data || [];
+      } catch (err) {
+        state.errorMsg = "Gagal memuat data Supabase: " + (err.message || err);
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    async function initApp() {
+      if (!IS_PREVIEW && supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data?.session?.user) {
+            state.session = {
+              type: "admin",
+              email: data.session.user.email,
+              full_name: "Administrator SPA",
+              role_scope: "ALL"
+            };
+            await loadAllData();
+            return;
+          }
+        } catch (_) {}
+      }
+      render();
+    }
+
+    window.handleAdminLogin = async function (e) {
+      e.preventDefault();
+      const email = document.getElementById("admin-email").value.trim();
+      const password = document.getElementById("admin-password").value;
+      const errBox = document.getElementById("login-error");
+      errBox.textContent = "";
+
+      if (!supabase) {
+        errBox.textContent = "SUPABASE_ANON_KEY belum diisi pada kode index.html.";
+        return;
+      }
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        state.session = {
+          type: "admin",
+          email: data.user.email,
+          full_name: "Administrator SPA",
+          role_scope: "ALL"
+        };
+        await loadAllData();
+      } catch (err) {
+        errBox.textContent = "Login Admin gagal: " + (err.message || "Periksa email/password");
+      }
+    };
+
+    window.handleUserLogin = async function (e) {
+      e.preventDefault();
+      const username = document.getElementById("user-username").value.trim();
+      const password = document.getElementById("user-password").value;
+      const errBox = document.getElementById("login-error");
+      errBox.textContent = "";
+
+      if (!supabase) {
+        errBox.textContent = "SUPABASE_ANON_KEY belum diisi pada kode index.html.";
+        return;
+      }
+      try {
+        const { data, error } = await supabase
+          .from("app_users")
+          .select("*")
+          .eq("username", username)
+          .eq("password", password)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          errBox.textContent = "Username atau password user monitoring tidak ditemukan.";
+          return;
+        }
+        state.session = {
+          type: "user",
+          username: data.username,
+          full_name: data.full_name,
+          role_scope: data.role_scope
+        };
+        await loadAllData();
+      } catch (err) {
+        errBox.textContent = "Login User gagal: " + (err.message || err);
+      }
+    };
+
+    window.handleLogout = async function () {
+      if (!IS_PREVIEW && supabase && state.session?.type === "admin") {
+        await supabase.auth.signOut().catch(() => {});
+      }
+      state.session = null;
+      state.ptk = [];
+      state.candidates = [];
+      state.processes = [];
+      state.users = [];
+      state.editingPtkId = null;
+      state.editingCandidateId = null;
+      state.editingProcessId = null;
+      render();
+    };
+
+    window.savePtk = async function (e) {
+      e.preventDefault();
+      if (state.session?.type !== "admin") return;
+      const f = e.target;
+
+      const deptSelect = f.dept_select.value;
+      const deptCustom = f.dept_custom.value.trim().toUpperCase();
+      const deptFinal = deptSelect === "__CUSTOM_DEPT__" ? deptCustom : deptSelect;
+      if (!deptFinal) {
+        alert("Silakan isi nama Departemen baru.");
+        return;
+      }
+
+      const posisiSelect = f.permintaan_select.value;
+      const posisiCustom = f.permintaan_custom.value.trim().toUpperCase();
+      const permintaanFinal = posisiSelect === "__CUSTOM__" ? posisiCustom : posisiSelect;
+      if (!permintaanFinal) {
+        alert("Silakan isi nama Permintaan Posisi baru.");
+        return;
+      }
+
+      const payload = {
+        mitra_site: f.mitra_site.value,
+        nomor_ptk: f.nomor_ptk.value.trim() || null,
+        tanggal_ptk: f.tanggal_ptk.value,
+        dept: deptFinal,
+        estimasi_onsite: f.estimasi_onsite.value || null,
+        permintaan: permintaanFinal,
+        jumlah: parseInt(f.jumlah.value, 10) || 1,
+        kualifikasi_ptk: f.kualifikasi_ptk.value.trim(),
+        calon_kandidat: f.calon_kandidat.value.trim(),
+        kualifikasi_kandidat: f.kualifikasi_kandidat.value.trim(),
+        status_ptk: normalizeStatusPtk(f.status_ptk.value)
+      };
+
+      const editId = state.editingPtkId;
+      let errObj = null;
+      if (editId) {
+        const { error } = await supabase.from("ptk_requests").update(payload).eq("id", editId);
+        errObj = error;
+      } else {
+        const { error } = await supabase.from("ptk_requests").insert([payload]);
+        errObj = error;
+      }
+
+      if (errObj) {
+        alert("Gagal menyimpan PTK: " + errObj.message);
+        return;
+      }
+      state.editingPtkId = null;
+      f.reset();
+      await loadAllData();
+    };
+
+    window.deletePtk = async function (id) {
+      if (state.session?.type !== "admin" || !confirm("Hapus data PTK ini?")) return;
+      const { error } = await supabase.from("ptk_requests").delete().eq("id", id);
+      if (error) return alert("Gagal menghapus: " + error.message);
+      if (state.editingPtkId === id) state.editingPtkId = null;
+      await loadAllData();
+    };
+
+    window.saveCandidate = async function (e) {
+      e.preventDefault();
+      if (state.session?.type !== "admin") return;
+      const f = e.target;
+      const payload = {
+        mitra_site: f.mitra_site.value || null,
+        nama: f.nama.value.trim(),
+        nik: f.nik.value.trim(),
+        tempat_lahir: f.tempat_lahir.value.trim(),
+        tanggal_lahir: f.tanggal_lahir.value || null,
+        usia: f.usia.value ? parseInt(f.usia.value, 10) : null,
+        jenis_kelamin: f.jenis_kelamin.value,
+        status_pernikahan: f.status_pernikahan.value,
+        agama: f.agama.value,
+        alamat: f.alamat.value.trim(),
+        domisili: f.domisili.value.trim(),
+        rekom: f.rekom.value.trim(),
+        no_hp: f.no_hp.value.trim(),
+        email: f.email.value.trim(),
+        pendidikan: f.pendidikan.value,
+        jurusan: f.jurusan.value.trim(),
+        universitas_sekolah: f.universitas_sekolah.value.trim(),
+        tahun_lulus: f.tahun_lulus.value.trim(),
+        ipk: f.ipk.value.trim(),
+        pengalaman_kerja_terakhir: f.pengalaman_kerja_terakhir.value.trim(),
+        lama_pengalaman: f.lama_pengalaman.value.trim(),
+        pengalaman_organisasi: f.pengalaman_organisasi.value.trim(),
+        sertifikasi: f.sertifikasi.value.trim(),
+        skill: f.skill.value.trim(),
+        tinggi_badan: f.tinggi_badan.value ? parseFloat(f.tinggi_badan.value) : null,
+        berat_badan: f.berat_badan.value ? parseFloat(f.berat_badan.value) : null,
+        bmi: f.bmi.value ? parseFloat(f.bmi.value) : null,
+        status_kesehatan: f.status_kesehatan.value.trim(),
+        vaksin: f.vaksin.value.trim(),
+        posisi_dilamar: f.posisi_dilamar.value.trim()
+      };
+
+      const editId = state.editingCandidateId;
+      let errObj = null;
+      if (editId) {
+        const { error } = await supabase.from("candidates").update(payload).eq("id", editId);
+        errObj = error;
+      } else {
+        const { error } = await supabase.from("candidates").insert([payload]);
+        errObj = error;
+      }
+
+      if (errObj) {
+        alert("Gagal menyimpan Calon Karyawan: " + errObj.message);
+        return;
+      }
+      state.editingCandidateId = null;
+      f.reset();
+      await loadAllData();
+    };
+
+    window.deleteCandidate = async function (id) {
+      if (state.session?.type !== "admin" || !confirm("Hapus data calon karyawan ini?")) return;
+      const { error } = await supabase.from("candidates").delete().eq("id", id);
+      if (error) return alert("Gagal menghapus: " + error.message);
+      if (state.editingCandidateId === id) state.editingCandidateId = null;
+      await loadAllData();
+    };
+
+    window.saveProcess = async function (e) {
+      e.preventDefault();
+      if (state.session?.type !== "admin") return;
+      const f = e.target;
+      const statusPkwt = f.status_pkwt.value;
+      const tglPkwt = f.tgl_pkwt.value || null;
+      const isSignedPkwt = statusPkwt === "Signed / Hired" && Boolean(tglPkwt);
+      const selectedPtkId = f.ptk_id.value;
+
+      const editId = state.editingProcessId;
+      const previousProc = editId ? state.processes.find(x => x.id === editId) : null;
+      const oldPtkId = previousProc?.ptk_id || null;
+
+      const payload = {
+        ptk_id: selectedPtkId,
+        candidate_id: f.candidate_id.value,
+        tahapan_aktif: isSignedPkwt ? "PKWT" : f.tahapan_aktif.value,
+        status_call: f.status_call.value || null,
+        status_pemberkasan: f.status_pemberkasan.value || null,
+        status_interview: f.status_interview.value || null,
+        status_test: f.status_test.value || null,
+        status_mcu: f.status_mcu.value || null,
+        hasil_mcu: f.hasil_mcu.value || null,
+        tgl_hasil_mcu: f.tgl_hasil_mcu.value || null,
+        status_induksi: f.status_induksi.value || null,
+        status_pkwt: statusPkwt,
+        tgl_pkwt: tglPkwt,
+        status_akhir: isSignedPkwt ? "Hired" : f.status_akhir.value,
+        keterangan: f.keterangan.value.trim()
+      };
+
+      let errObj = null;
+      if (editId) {
+        const { error } = await supabase.from("recruitment_processes").update(payload).eq("id", editId);
+        errObj = error;
+      } else {
+        const { error } = await supabase.from("recruitment_processes").insert([payload]);
+        errObj = error;
+      }
+
+      if (errObj) {
+        alert("Gagal menyimpan proses rekrutmen: " + errObj.message);
+        return;
+      }
+
+      await syncPtkStatusWithProcesses(selectedPtkId);
+      if (oldPtkId && oldPtkId !== selectedPtkId) {
+        await syncPtkStatusWithProcesses(oldPtkId);
+      }
+
+      state.editingProcessId = null;
+      f.reset();
+      await loadAllData();
+    };
+
+    window.deleteProcess = async function (id) {
+      if (state.session?.type !== "admin" || !confirm("Hapus data proses rekrutmen ini?")) return;
+      const targetProc = state.processes.find(x => x.id === id);
+      const targetPtkId = targetProc?.ptk_id || null;
+
+      const { error } = await supabase.from("recruitment_processes").delete().eq("id", id);
+      if (error) return alert("Gagal menghapus proses: " + error.message);
+
+      if (targetPtkId) {
+        await syncPtkStatusWithProcesses(targetPtkId);
+      }
+      if (state.editingProcessId === id) state.editingProcessId = null;
+      await loadAllData();
+    };
+
+    window.saveAppUser = async function (e) {
+      e.preventDefault();
+      if (state.session?.type !== "admin") return;
+      const f = e.target;
+      const payload = {
+        username: f.username.value.trim(),
+        password: f.password.value,
+        full_name: f.full_name.value.trim(),
+        role_scope: f.role_scope.value
+      };
+      const { error } = await supabase.from("app_users").insert([payload]);
+      if (error) return alert("Gagal menambah user: " + error.message);
+      f.reset();
+      await loadAllData();
+    };
+
+    window.deleteAppUser = async function (id) {
+      if (state.session?.type !== "admin" || !confirm("Hapus akun user ini?")) return;
+      const { error } = await supabase.from("app_users").delete().eq("id", id);
+      if (error) return alert("Gagal menghapus user: " + error.message);
+      await loadAllData();
+    };
+
+    function computeMetrics() {
+      const visiblePtk = state.ptk.filter(p => isMitraVisible(p.mitra_site));
+      const visiblePtkIds = new Set(visiblePtk.map(p => p.id));
+      const visibleProcs = state.processes.filter(pr => visiblePtkIds.has(pr.ptk_id));
+
+      const visibleCandidates = state.candidates.filter(c => {
+        if (!c.mitra_site) return state.session?.type === "admin" || state.session?.role_scope === "ALL";
+        return isMitraVisible(c.mitra_site);
+      });
+
+      const hiredProcs = visibleProcs.filter(pr =>
+        pr.status_pkwt === "Signed / Hired" && Boolean(pr.tgl_pkwt)
+      );
+
+      let ptkTerpenuhi = 0;
+      let ptkProses = 0;
+      let ptkBelumDikerjakan = 0;
+      let ptkBatal = 0;
+      let ptkHold = 0;
+
+      visiblePtk.forEach(ptk => {
+        const eff = getEffectivePtkStatus(ptk, visibleProcs);
+        if (eff === "Batal") ptkBatal += 1;
+        else if (eff === "Hold") ptkHold += 1;
+        else if (eff === "Selesai Proses") ptkTerpenuhi += 1;
+        else if (eff === "Sedang diproses") ptkProses += 1;
+        else ptkBelumDikerjakan += 1;
+      });
+
+      const ptkAktifNonBatal = ptkTerpenuhi + ptkProses + ptkBelumDikerjakan;
+      const persentasePencapaianPtk = ptkAktifNonBatal > 0
+        ? ((ptkTerpenuhi / ptkAktifNonBatal) * 100).toFixed(1)
+        : "0.0";
+
+      const hiredCandIds = new Set(hiredProcs.map(pr => pr.candidate_id));
+      const domisiliMap = {};
+      visibleCandidates.forEach(c => {
+        if (hiredCandIds.has(c.id)) {
+          const dom = (c.domisili || "Tidak Tercatat").toUpperCase();
+          domisiliMap[dom] = (domisiliMap[dom] || 0) + 1;
+        }
+      });
+
+      return {
+        totalPtk: visiblePtk.length,
+        totalKandidat: visibleCandidates.length,
+        ptkTerpenuhi,
+        ptkProses,
+        ptkBelumDikerjakan,
+        ptkBatal,
+        ptkHold,
+        ptkAktifNonBatal,
+        persentasePencapaianPtk,
+        karyawanSelesaiPkwt: hiredProcs.length,
+        domisiliMap,
+        visiblePtk,
+        visibleCandidates,
+        visibleProcs,
+        hiredProcs
+      };
+    }
+
+    function buildSelesaiPkwtRow(pr, ptk, c, idx) {
+      return {
+        NO: idx + 1,
+        NAMA: c.nama || "",
+        NIK: c.nik || "",
+        TEMPAT_LAHIR: c.tempat_lahir || "",
+        TANGGAL_LAHIR: c.tanggal_lahir || "",
+        USIA: c.usia ?? "",
+        JENIS_KELAMIN: c.jenis_kelamin || "",
+        STATUS: c.status_pernikahan || "",
+        AGAMA: c.agama || "",
+        ALAMAT: c.alamat || "",
+        DOMISILI: c.domisili || "",
+        REKOM: c.rekom || "",
+        NO_HP: c.no_hp || "",
+        EMAIL: c.email || "",
+        PENDIDIKAN: c.pendidikan || "",
+        JURUSAN: c.jurusan || "",
+        UNIVERSITAS_SMA_SMK: c.universitas_sekolah || "",
+        TAHUN_LULUS: c.tahun_lulus || "",
+        IPK: c.ipk || "",
+        PENGALAMAN_KERJA_TERAKHIR: c.pengalaman_kerja_terakhir || "",
+        LAMA_PENGALAMAN: c.lama_pengalaman || "",
+        PENGALAMAN_ORGANISASI: c.pengalaman_organisasi || "",
+        SERTIFIKASI: c.sertifikasi || "",
+        SKILL: c.skill || "",
+        TINGGI_BADAN: c.tinggi_badan ?? "",
+        BERAT_BADAN: c.berat_badan ?? "",
+        BMI: c.bmi ?? "",
+        STATUS_KESEHATAN: c.status_kesehatan || "",
+        VAKSIN: c.vaksin || "",
+        TANGGAL_PKWT: pr.tgl_pkwt || "",
+        DEPT: ptk.dept || "",
+        POSISI: ptk.permintaan || c.posisi_dilamar || "",
+        MITRA_SITE: ptk.mitra_site || c.mitra_site || ""
+      };
+    }
+
+    window.exportExcelAll = function () {
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel belum selesai dimuat. Periksa koneksi internet Anda.");
+        return;
+      }
+      const m = computeMetrics();
+      const wb = XLSX.utils.book_new();
+
+      const pkwtRows = m.hiredProcs.map((pr, idx) => {
+        const ptk = state.ptk.find(x => x.id === pr.ptk_id) || {};
+        const c = state.candidates.find(x => x.id === pr.candidate_id) || {};
+        return buildSelesaiPkwtRow(pr, ptk, c, idx);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pkwtRows.length ? pkwtRows : [buildSelesaiPkwtRow({}, {}, {}, 0)]), "Selesai_PKWT");
+
+      const ptkRows = m.visiblePtk.map((p, idx) => {
+        const prog = getPtkProgressSummary(p, m.visibleProcs);
+        return {
+          NO: idx + 1,
+          MITRA_SITE: p.mitra_site,
+          TANGGAL_PTK: p.tanggal_ptk || "",
+          DEPT: p.dept || "",
+          ESTIMASI_ONSITE: p.estimasi_onsite || "",
+          PERMINTAAN: p.permintaan || "",
+          JUMLAH: p.jumlah || 0,
+          TERPENUHI_PKWT: prog.hiredCount,
+          KUALIFIKASI_PTK: p.kualifikasi_ptk || "",
+          CALON_KANDIDAT: p.calon_kandidat || "",
+          KUALIFIKASI_KANDIDAT: p.kualifikasi_kandidat || "",
+          STATUS_PTK: getEffectivePtkStatus(p, m.visibleProcs)
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ptkRows.length ? ptkRows : [{}]), "Data_PTK");
+
+      const candRows = m.visibleCandidates.map((c, idx) => ({
+        NO: idx + 1,
+        MITRA_SITE: c.mitra_site || "",
+        NAMA: c.nama || "",
+        NIK: c.nik || "",
+        TEMPAT_LAHIR: c.tempat_lahir || "",
+        TANGGAL_LAHIR: c.tanggal_lahir || "",
+        USIA: c.usia ?? "",
+        JENIS_KELAMIN: c.jenis_kelamin || "",
+        STATUS: c.status_pernikahan || "",
+        AGAMA: c.agama || "",
+        ALAMAT: c.alamat || "",
+        DOMISILI: c.domisili || "",
+        REKOM: c.rekom || "",
+        NO_HP: c.no_hp || "",
+        EMAIL: c.email || "",
+        PENDIDIKAN: c.pendidikan || "",
+        JURUSAN: c.jurusan || "",
+        UNIVERSITAS_SMA_SMK: c.universitas_sekolah || "",
+        TAHUN_LULUS: c.tahun_lulus || "",
+        IPK: c.ipk || "",
+        PENGALAMAN_KERJA_TERAKHIR: c.pengalaman_kerja_terakhir || "",
+        LAMA_PENGALAMAN: c.lama_pengalaman || "",
+        PENGALAMAN_ORGANISASI: c.pengalaman_organisasi || "",
+        SERTIFIKASI: c.sertifikasi || "",
+        SKILL: c.skill || "",
+        TINGGI_BADAN: c.tinggi_badan ?? "",
+        BERAT_BADAN: c.berat_badan ?? "",
+        BMI: c.bmi ?? "",
+        STATUS_KESEHATAN: c.status_kesehatan || "",
+        VAKSIN: c.vaksin || "",
+        POSISI_YANG_DILAMAR: c.posisi_dilamar || ""
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(candRows.length ? candRows : [{}]), "Calon_Karyawan");
+
+      const procRows = m.visibleProcs.map((pr, idx) => {
+        const ptk = state.ptk.find(x => x.id === pr.ptk_id) || {};
+        const cand = state.candidates.find(x => x.id === pr.candidate_id) || {};
+        return {
+          NO: idx + 1,
+          MITRA_SITE: ptk.mitra_site || "",
+          DEPT: ptk.dept || "",
+          PERMINTAAN_PTK: ptk.permintaan || "",
+          NAMA_KANDIDAT: cand.nama || "",
+          NIK: cand.nik || "",
+          DOMISILI: cand.domisili || "",
+          TAHAPAN_AKTIF: pr.tahapan_aktif || "",
+          STATUS_AKHIR: pr.status_akhir || "",
+          CALL: pr.status_call || "",
+          PEMBERKASAN: pr.status_pemberkasan || "",
+          INTERVIEW_USER_SPA: pr.status_interview || "",
+          TEST_TEORI_PRAKTEK: pr.status_test || "",
+          MCU: pr.status_mcu || "",
+          HASIL_MCU: pr.hasil_mcu || "",
+          TGL_HASIL_MCU: pr.tgl_hasil_mcu || "",
+          INDUKSI: pr.status_induksi || "",
+          STATUS_PKWT: pr.status_pkwt || "",
+          TGL_PKWT: pr.tgl_pkwt || "",
+          KETERANGAN: pr.keterangan || ""
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(procRows.length ? procRows : [{}]), "Proses_Rekrutmen");
+
+      XLSX.writeFile(wb, `Monitoring_Rekrutmen_SPA_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    };
+
+    window.exportExcelSelesaiPkwt = function () {
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel belum selesai dimuat. Periksa koneksi internet Anda.");
+        return;
+      }
+      const m = computeMetrics();
+      const rows = m.hiredProcs.map((pr, idx) => {
+        const ptk = state.ptk.find(x => x.id === pr.ptk_id) || {};
+        const c = state.candidates.find(x => x.id === pr.candidate_id) || {};
+        return buildSelesaiPkwtRow(pr, ptk, c, idx);
+      });
+
+      if (!rows.length) {
+        alert("Belum ada data karyawan yang berstatus Signed / Hired dengan Tanggal PKWT terisi.");
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Selesai_PKWT_Lengkap");
+      XLSX.writeFile(wb, `Rekap_Selesai_PKWT_SPA_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    };
+
+    function renderCharts(m) {
+      if (typeof Chart === "undefined") return;
+      const ctx1 = document.getElementById("chartPtkStatus");
+      const ctx2 = document.getElementById("chartDomisili");
+      if (!ctx1 || !ctx2) return;
+
+      if (charts.overview) charts.overview.destroy();
+      if (charts.domisili) charts.domisili.destroy();
+
+      const barColors = ["#10b981", "#3b82f6", "#f59e0b", "#f43f5e", "#64748b", "#8b5cf6"];
+
+      charts.overview = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: ["Selesai Proses", "Sedang Diproses", "Belum Diproses", "Batal", "Hold", "Selesai PKWT"],
+          datasets: [{
+            label: "Jumlah",
+            data: [m.ptkTerpenuhi, m.ptkProses, m.ptkBelumDikerjakan, m.ptkBatal, m.ptkHold, m.karyawanSelesaiPkwt],
+            backgroundColor: barColors,
+            borderRadius: 10,
+            borderSkipped: false,
+            maxBarThickness: 40
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: "#475569", font: { size: 11, weight: 600 } }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 5,
+              border: { display: false },
+              grid: { color: "rgba(148, 163, 184, 0.16)" },
+              ticks: { precision: 0, color: "#64748b", font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      const domKeys = Object.keys(m.domisiliMap);
+      const domVals = Object.values(m.domisiliMap);
+      const hasDomData = domKeys.length > 0;
+
+      charts.domisili = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: hasDomData ? domKeys : ["Belum Ada Data Terserap"],
+          datasets: [{
+            data: hasDomData ? domVals : [1],
+            backgroundColor: hasDomData
+              ? ["#0ea5e9", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#14b8a6"]
+              : ["#e2e8f0"],
+            borderColor: "#ffffff",
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                usePointStyle: true,
+                pointStyle: "circle",
+                padding: 16,
+                color: "#475569",
+                font: { size: 11, weight: 600 }
+              }
+            },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              padding: 10,
+              cornerRadius: 10
+            }
+          }
+        }
+      });
+    }
+
+    function renderLogin() {
+      return `
+        <div class="fixed inset-0 z-[999999] bg-[radial-gradient(ellipse_at_top_left,_#e0f2fe_0%,_#f8fafc_48%,_#ede9fe_100%)] flex items-center justify-center p-4 overflow-y-auto">
+          <div class="w-full max-w-md glass-card rounded-3xl p-7 sm:p-8">
+            <div class="text-center mb-7">
+              <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-blue-700 text-white font-extrabold text-xl mb-3.5 shadow-lg shadow-blue-900/15">SPA</div>
+              <h1 class="text-xl font-extrabold tracking-tight text-slate-900">PT. Syah Perdana Abadi</h1>
+              <p class="text-xs font-medium text-slate-500 mt-1">Recruitment Monitoring System • PT. AMM Site MHU & IPT</p>
+            </div>
+
+            ${state.errorMsg ? `<div class="mb-4 p-3.5 rounded-2xl bg-rose-50/90 border border-rose-200 text-rose-700 text-xs font-medium">${state.errorMsg}</div>` : ""}
+            <div id="login-error" class="mb-3 text-xs text-rose-600 font-semibold"></div>
+
+            <div class="space-y-4">
+              <form onsubmit="handleAdminLogin(event)" class="space-y-3 bg-white/80 p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Login Admin</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Supabase Auth</span>
+                </div>
+                <input id="admin-email" type="email" required placeholder="Email Admin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition" />
+                <input id="admin-password" type="password" required placeholder="Password Admin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Masuk sebagai Admin</button>
+              </form>
+
+              <form onsubmit="handleUserLogin(event)" class="space-y-3 bg-white/80 p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Login User Monitoring</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700">Global / Site</span>
+                </div>
+                <input id="user-username" type="text" required placeholder="Username" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition" />
+                <input id="user-password" type="password" required placeholder="Password" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition cursor-pointer">Masuk sebagai User</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById("app-root");
+      if (!root) return;
+      if (!state.session) {
+        root.innerHTML = renderLogin();
+        return;
+      }
+
+      const isAdmin = state.session.type === "admin";
+      const allowedMitras = getAllowedMitras();
+      const m = computeMetrics();
+      const allDepts = getAllDepts();
+      const allPositions = getAllPositions();
+
+      const navItems = [
+        { id: "dashboard", label: "Dashboard", short: "Home" },
+        { id: "ptk", label: "Data PTK", short: "PTK" },
+        { id: "candidates", label: "Calon Karyawan", short: "Kandidat" },
+        { id: "processes", label: "Proses Rekrutmen", short: "Proses" },
+        { id: "export", label: "Export Excel", short: "Excel" },
+        ...(isAdmin ? [{ id: "users", label: "Manajemen User", short: "User" }] : [])
+      ];
+
+      let contentHtml = "";
+
+      if (state.loading) {
+        contentHtml = `
+          <div class="glass-card rounded-3xl p-10 text-center">
+            <div class="inline-block w-7 h-7 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <div class="text-sm font-medium text-slate-600">Menyelaraskan data terbaru dari Supabase...</div>
+          </div>
+        `;
+      } else if (state.activeMenu === "dashboard") {
+        const kpis = [
+          { title: "Jumlah PTK", val: m.totalPtk, badge: "Total", badgeBg: "bg-slate-100 text-slate-700", numColor: "text-slate-900", accent: "border-t-slate-800" },
+          { title: "Jumlah Calon Karyawan", val: m.totalKandidat, badge: "Kandidat", badgeBg: "bg-blue-50 text-blue-700", numColor: "text-blue-700", accent: "border-t-blue-600" },
+          { title: "PTK Terpenuhi", val: m.ptkTerpenuhi, badge: "Selesai Proses", badgeBg: "bg-emerald-50 text-emerald-700", numColor: "text-emerald-600", accent: "border-t-emerald-500" },
+          { title: "PTK Masih Proses", val: m.ptkProses, badge: "Sedang Diproses", badgeBg: "bg-sky-50 text-sky-700", numColor: "text-sky-600", accent: "border-t-sky-500" },
+          { title: "PTK Belum Dikerjakan", val: m.ptkBelumDikerjakan, badge: "Belum Diproses", badgeBg: "bg-amber-50 text-amber-700", numColor: "text-amber-600", accent: "border-t-amber-500" },
+          { title: "PTK Batal", val: m.ptkBatal, badge: "Batal", badgeBg: "bg-rose-50 text-rose-700", numColor: "text-rose-600", accent: "border-t-rose-500" },
+          { title: "Karyawan Selesai PKWT", val: m.karyawanSelesaiPkwt, badge: "Hired", badgeBg: "bg-violet-50 text-violet-700", numColor: "text-violet-700", accent: "border-t-violet-600" },
+          {
+            title: "Pencapaian PTK",
+            val: `${m.persentasePencapaianPtk}%`,
+            sub: `${m.ptkTerpenuhi} / ${m.ptkAktifNonBatal} PTK aktif`,
+            badge: "Achievement",
+            badgeBg: "bg-teal-50 text-teal-700",
+            numColor: "text-teal-700",
+            accent: "border-t-teal-600"
+          }
+        ];
+        const domEntries = Object.entries(m.domisiliMap);
+
+        contentHtml = `
+          <div class="space-y-6">
+            ${state.errorMsg ? `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">${state.errorMsg}</div>` : ""}
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+              ${kpis.map(k => `
+                <div class="glass-card border-t-4 ${k.accent} rounded-2xl p-4 sm:p-5 transition hover:-translate-y-0.5 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold text-slate-500">${k.title}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${k.badgeBg}">${k.badge}</span>
+                    </div>
+                    <div class="text-3xl font-extrabold tracking-tight mt-2.5 ${k.numColor}">${k.val}</div>
+                  </div>
+                  ${k.sub ? `<div class="text-[11px] font-medium text-slate-400 mt-1.5">${k.sub}</div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">Rekapitulasi Status PTK & Selesai PKWT</h3>
+                    <p class="text-xs text-slate-500">Status PTK: Belum diproses, Sedang diproses, Selesai Proses, Batal, Hold</p>
+                  </div>
+                </div>
+                <div class="h-64">
+                  <canvas id="chartPtkStatus"></canvas>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Domisili Terserap (Selesai PKWT)</h3>
+                  <p class="text-xs text-slate-500 mb-4">Sebaran asal domisili kandidat yang sudah PKWT</p>
+                  <div class="h-52">
+                    <canvas id="chartDomisili"></canvas>
+                  </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                  ${domEntries.length ? domEntries.map(([d, cnt]) => `
+                    <span class="px-3 py-1 rounded-full text-xs bg-slate-100/90 text-slate-700 font-semibold">${d} • <span class="text-blue-700">${cnt}</span></span>
+                  `).join("") : `<span class="text-xs text-slate-400">Belum ada data domisili terserap.</span>`}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeMenu === "ptk") {
+        const editingPtk = state.editingPtkId
+          ? state.ptk.find(p => p.id === state.editingPtkId) || null
+          : null;
+        const editingPtkStatus = editingPtk ? getEffectivePtkStatus(editingPtk, state.processes) : "Belum diproses";
+
+        contentHtml = `
+          <div class="space-y-6">
+            ${isAdmin ? `
+              <form id="ptk-form-card" onsubmit="savePtk(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-4 ${editingPtk ? "ring-2 ring-blue-500/40" : ""}">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">${editingPtk ? "Perbarui Data Permintaan Tenaga Kerja (PTK)" : "Input Permintaan Tenaga Kerja (PTK)"}</h3>
+                    <p class="text-xs text-slate-500">${editingPtk ? `Sedang mengedit PTK: ${escapeAttr(editingPtk.mitra_site)} • ${escapeAttr(editingPtk.dept)} • ${escapeAttr(editingPtk.permintaan)}` : "Status PTK otomatis tersinkronisasi saat kandidat diproses hingga PKWT, atau dapat diubah manual di sini"}</p>
+                  </div>
+                  ${editingPtk ? `<button type="button" onclick="cancelEditPtk()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">Batal Edit</button>` : ""}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Mitra / Site</label>
+                    <select name="mitra_site" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                      ${MITRA_LIST.map(x => `<option value="${x}" ${editingPtk?.mitra_site === x ? "selected" : ""}>${x}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor PTK (Opsional)</label>
+                    <input name="nomor_ptk" type="text" value="${escapeAttr(editingPtk?.nomor_ptk)}" placeholder="Contoh: PTK-001" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">TANGGAL PTK</label>
+                    <input name="tanggal_ptk" type="date" required value="${normalizeDateInput(editingPtk?.tanggal_ptk)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">DEPT.</label>
+                    <select name="dept_select" onchange="document.getElementById('ptk-custom-dept').classList.toggle('hidden', this.value !== '__CUSTOM_DEPT__')" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                      ${allDepts.map(d => `<option value="${d}" ${(editingPtk?.dept || "").toUpperCase() === d ? "selected" : ""}>${d}</option>`).join("")}
+                      <option value="__CUSTOM_DEPT__">+ Input Departemen Baru</option>
+                    </select>
+                  </div>
+                  <div id="ptk-custom-dept" class="hidden">
+                    <label class="block text-xs font-bold text-blue-700 mb-1">Nama Departemen Baru</label>
+                    <input name="dept_custom" type="text" placeholder="Ketik nama departemen baru" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-blue-300 bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ESTIMASI ONSITE</label>
+                    <input name="estimasi_onsite" type="date" value="${normalizeDateInput(editingPtk?.estimasi_onsite)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">PERMINTAAN (Posisi)</label>
+                    <select name="permintaan_select" onchange="document.getElementById('ptk-custom-pos').classList.toggle('hidden', this.value !== '__CUSTOM__')" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                      ${allPositions.map(p => `<option value="${p}" ${(editingPtk?.permintaan || "").toUpperCase() === p ? "selected" : ""}>${p}</option>`).join("")}
+                      <option value="__CUSTOM__">+ Input Posisi Baru</option>
+                    </select>
+                  </div>
+                  <div id="ptk-custom-pos" class="hidden">
+                    <label class="block text-xs font-bold text-blue-700 mb-1">Nama Posisi Baru</label>
+                    <input name="permintaan_custom" type="text" placeholder="Ketik posisi baru" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-blue-300 bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">JUMLAH</label>
+                    <input name="jumlah" type="number" min="1" value="${editingPtk?.jumlah ?? 1}" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Status PTK</label>
+                    <select name="status_ptk" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                      ${STATUS_PTK_LIST.map(st => `<option value="${st}" ${editingPtkStatus === st ? "selected" : ""}>${st}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">KUALIFIKASI PTK</label>
+                    <input name="kualifikasi_ptk" type="text" value="${escapeAttr(editingPtk?.kualifikasi_ptk)}" placeholder="Syarat/kualifikasi PTK" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">CALON/KANDIDAT</label>
+                    <input name="calon_kandidat" type="text" value="${escapeAttr(editingPtk?.calon_kandidat)}" placeholder="Nama kandidat diusulkan" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">KUALIFIKASI KANDIDAT</label>
+                    <input name="kualifikasi_kandidat" type="text" value="${escapeAttr(editingPtk?.kualifikasi_kandidat)}" placeholder="Kualifikasi kandidat" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+                  </div>
+                </div>
+                <div class="pt-1 flex flex-wrap items-center gap-2.5">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl ${editingPtk ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-900 hover:bg-slate-800"} text-white text-sm font-semibold shadow-sm transition cursor-pointer">${editingPtk ? "Perbarui PTK" : "Simpan PTK"}</button>
+                  ${editingPtk ? `<button type="button" onclick="cancelEditPtk()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">Batal</button>` : ""}
+                </div>
+              </form>
+            ` : ""}
+
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Daftar PTK <span class="ml-1.5 px-2.5 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700">${m.visiblePtk.length}</span></h3>
+              </div>
+              <div class="overflow-x-auto soft-scrollbar rounded-2xl border border-slate-200/70">
+                <table class="min-w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-600 bg-slate-50/90">
+                      <th class="p-3 font-bold">Mitra</th>
+                      <th class="p-3 font-bold">TGL PTK</th>
+                      <th class="p-3 font-bold">DEPT.</th>
+                      <th class="p-3 font-bold">EST. ONSITE</th>
+                      <th class="p-3 font-bold">PERMINTAAN</th>
+                      <th class="p-3 font-bold">JUMLAH / PKWT</th>
+                      <th class="p-3 font-bold">KUALIFIKASI PTK</th>
+                      <th class="p-3 font-bold">CALON/KANDIDAT</th>
+                      <th class="p-3 font-bold">KUALIFIKASI KANDIDAT</th>
+                      <th class="p-3 font-bold">STATUS</th>
+                      ${isAdmin ? `<th class="p-3 font-bold">Aksi</th>` : ""}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white/70">
+                    ${m.visiblePtk.length ? m.visiblePtk.map(p => {
+                      const stLabel = getEffectivePtkStatus(p, state.processes);
+                      const prog = getPtkProgressSummary(p, state.processes);
+                      const linkedNames = state.processes
+                        .filter(pr => pr.ptk_id === p.id)
+                        .map(pr => state.candidates.find(c => c.id === pr.candidate_id)?.nama)
+                        .filter(Boolean);
+                      const displayKandidat = p.calon_kandidat || (linkedNames.length ? linkedNames.join(", ") : "-");
+                      return `
+                        <tr class="hover:bg-blue-50/30 transition">
+                          <td class="p-3 font-semibold text-slate-800">${escapeAttr(p.mitra_site)}</td>
+                          <td class="p-3 text-slate-600 whitespace-nowrap">${escapeAttr(p.tanggal_ptk) || "-"}</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-lg bg-slate-100 font-semibold text-slate-700">${escapeAttr(p.dept) || "-"}</span></td>
+                          <td class="p-3 text-slate-600 whitespace-nowrap">${escapeAttr(p.estimasi_onsite) || "-"}</td>
+                          <td class="p-3 font-bold text-slate-900">${escapeAttr(p.permintaan) || "-"}</td>
+                          <td class="p-3 font-semibold text-blue-700 whitespace-nowrap">${prog.hiredCount} / ${p.jumlah ?? 0} PKWT</td>
+                          <td class="p-3 text-slate-600">${escapeAttr(p.kualifikasi_ptk) || "-"}</td>
+                          <td class="p-3 text-slate-700">${escapeAttr(displayKandidat)}</td>
+                          <td class="p-3 text-slate-600">${escapeAttr(p.kualifikasi_kandidat) || "-"}</td>
+                          <td class="p-3 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${getStatusBadgeClass(stLabel)}">${stLabel}</span></td>
+                          ${isAdmin ? `
+                            <td class="p-3 whitespace-nowrap">
+                              <div class="flex items-center gap-1.5">
+                                <button onclick="startEditPtk('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition cursor-pointer">Perbarui</button>
+                                <button onclick="deletePtk('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold transition cursor-pointer">Hapus</button>
+                              </div>
+                            </td>
+                          ` : ""}
+                        </tr>
+                      `;
+                    }).join("") : `<tr><td colspan="11" class="p-8 text-center text-slate-400 font-medium">Belum ada data PTK.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeMenu === "candidates") {
+        const editingCand = state.editingCandidateId
+          ? state.candidates.find(c => c.id === state.editingCandidateId) || null
+          : null;
+
+        contentHtml = `
+          <div class="space-y-6">
+            ${isAdmin ? `
+              <form id="candidate-form-card" onsubmit="saveCandidate(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-4 ${editingCand ? "ring-2 ring-blue-500/40" : ""}">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">${editingCand ? "Perbarui Data Calon Karyawan" : "Input Data Calon Karyawan (28 Kolom)"}</h3>
+                    <p class="text-xs text-slate-500">${editingCand ? `Sedang mengedit: ${escapeAttr(editingCand.nama)} (${escapeAttr(editingCand.nik)})` : "Usia dan BMI dapat terhitung otomatis saat tanggal lahir atau tinggi/berat diisi"}</p>
+                  </div>
+                  ${editingCand ? `<button type="button" onclick="cancelEditCandidate()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">Batal Edit</button>` : ""}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Mitra Terkait</label>
+                    <select name="mitra_site" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="" ${!editingCand?.mitra_site ? "selected" : ""}>Umum / Belum Ditentukan</option>
+                      ${MITRA_LIST.map(x => `<option value="${x}" ${editingCand?.mitra_site === x ? "selected" : ""}>${x}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">NAMA *</label><input name="nama" required value="${escapeAttr(editingCand?.nama)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">NIK *</label><input name="nik" required value="${escapeAttr(editingCand?.nik)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">TEMPAT LAHIR</label><input name="tempat_lahir" value="${escapeAttr(editingCand?.tempat_lahir)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">TANGGAL LAHIR</label><input name="tanggal_lahir" type="date" value="${escapeAttr(editingCand?.tanggal_lahir)}" onchange="updateCandidateAge(this.value)" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">USIA</label><input id="cand-usia" name="usia" type="number" value="${editingCand?.usia ?? ""}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">JENIS KELAMIN</label>
+                    <select name="jenis_kelamin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Jenis Kelamin --</option>
+                      ${JENIS_KELAMIN_LIST.map(jk => `<option value="${jk}" ${editingCand?.jenis_kelamin === jk ? "selected" : ""}>${jk}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">STATUS</label>
+                    <select name="status_pernikahan" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Status --</option>
+                      ${STATUS_PERNIKAHAN_LIST.map(sp => `<option value="${sp}" ${editingCand?.status_pernikahan === sp ? "selected" : ""}>${sp}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">AGAMA</label>
+                    <select name="agama" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Agama --</option>
+                      ${AGAMA_LIST.map(ag => `<option value="${ag}" ${editingCand?.agama === ag ? "selected" : ""}>${ag}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">ALAMAT</label><input name="alamat" value="${escapeAttr(editingCand?.alamat)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">DOMISILI</label><input name="domisili" value="${escapeAttr(editingCand?.domisili)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">REKOM</label><input name="rekom" value="${escapeAttr(editingCand?.rekom)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">NO. HP</label><input name="no_hp" value="${escapeAttr(editingCand?.no_hp)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">EMAIL</label><input name="email" type="email" value="${escapeAttr(editingCand?.email)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">PENDIDIKAN</label>
+                    <select name="pendidikan" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Pendidikan --</option>
+                      ${PENDIDIKAN_LIST.map(pd => `<option value="${pd}" ${editingCand?.pendidikan === pd ? "selected" : ""}>${pd}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">JURUSAN</label><input name="jurusan" value="${escapeAttr(editingCand?.jurusan)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">UNIVERSITAS, SMA/SMK</label><input name="universitas_sekolah" value="${escapeAttr(editingCand?.universitas_sekolah)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">TAHUN LULUS</label><input name="tahun_lulus" value="${escapeAttr(editingCand?.tahun_lulus)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">IPK</label><input name="ipk" value="${escapeAttr(editingCand?.ipk)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">PENGALAMAN KERJA TERAKHIR</label><input name="pengalaman_kerja_terakhir" value="${escapeAttr(editingCand?.pengalaman_kerja_terakhir)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">LAMA PENGALAMAN</label><input name="lama_pengalaman" value="${escapeAttr(editingCand?.lama_pengalaman)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">PENGALAMAN ORGANISASI</label><input name="pengalaman_organisasi" value="${escapeAttr(editingCand?.pengalaman_organisasi)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">SERTIFIKASI</label><input name="sertifikasi" value="${escapeAttr(editingCand?.sertifikasi)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">SKILL</label><input name="skill" value="${escapeAttr(editingCand?.skill)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tinggi Badan (cm)</label><input id="cand-tb" name="tinggi_badan" type="number" step="0.01" value="${editingCand?.tinggi_badan ?? ""}" oninput="updateCandidateBmi()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Berat Badan (kg)</label><input id="cand-bb" name="berat_badan" type="number" step="0.01" value="${editingCand?.berat_badan ?? ""}" oninput="updateCandidateBmi()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">BMI</label><input id="cand-bmi" name="bmi" type="number" step="0.01" value="${editingCand?.bmi ?? ""}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">STATUS KESEHATAN</label><input name="status_kesehatan" value="${escapeAttr(editingCand?.status_kesehatan)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">VAKSIN</label><input name="vaksin" value="${escapeAttr(editingCand?.vaksin)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">POSISI YANG DILAMAR</label><input name="posisi_dilamar" value="${escapeAttr(editingCand?.posisi_dilamar)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                </div>
+                <div class="pt-1 flex flex-wrap items-center gap-2.5">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl ${editingCand ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-900 hover:bg-slate-800"} text-white text-sm font-semibold shadow-sm transition cursor-pointer">${editingCand ? "Perbarui Calon Karyawan" : "Simpan Calon Karyawan"}</button>
+                  ${editingCand ? `<button type="button" onclick="cancelEditCandidate()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">Batal</button>` : ""}
+                </div>
+              </form>
+            ` : ""}
+
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Database Calon Karyawan <span class="ml-1.5 px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700">${m.visibleCandidates.length}</span></h3>
+              </div>
+              <div class="overflow-x-auto soft-scrollbar rounded-2xl border border-slate-200/70">
+                <table class="min-w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-600 bg-slate-50/90">
+                      <th class="p-3 font-bold">NAMA</th>
+                      <th class="p-3 font-bold">NIK</th>
+                      <th class="p-3 font-bold">JK & STATUS</th>
+                      <th class="p-3 font-bold">DOMISILI</th>
+                      <th class="p-3 font-bold">PENDIDIKAN</th>
+                      <th class="p-3 font-bold">PENGALAMAN</th>
+                      <th class="p-3 font-bold">BMI</th>
+                      <th class="p-3 font-bold">POSISI DILAMAR</th>
+                      ${isAdmin ? `<th class="p-3 font-bold">Aksi</th>` : ""}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white/70">
+                    ${m.visibleCandidates.length ? m.visibleCandidates.map(c => `
+                      <tr class="hover:bg-blue-50/30 transition">
+                        <td class="p-3 font-bold text-slate-900">${escapeAttr(c.nama)}</td>
+                        <td class="p-3 text-slate-600 font-mono">${escapeAttr(c.nik)}</td>
+                        <td class="p-3 text-slate-600">${escapeAttr(c.jenis_kelamin) || "-"} ${c.status_pernikahan ? "• " + escapeAttr(c.status_pernikahan) : ""}</td>
+                        <td class="p-3 text-slate-700">${escapeAttr(c.domisili) || "-"}</td>
+                        <td class="p-3 text-slate-600">${escapeAttr(c.pendidikan) || "-"} ${c.jurusan ? "• " + escapeAttr(c.jurusan) : ""}</td>
+                        <td class="p-3 text-slate-600">${escapeAttr(c.pengalaman_kerja_terakhir) || "-"}</td>
+                        <td class="p-3 font-semibold text-slate-700">${c.bmi ?? "-"}</td>
+                        <td class="p-3 font-semibold text-blue-700">${escapeAttr(c.posisi_dilamar) || "-"}</td>
+                        ${isAdmin ? `
+                          <td class="p-3 whitespace-nowrap">
+                            <div class="flex items-center gap-1.5">
+                              <button onclick="startEditCandidate('${c.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition cursor-pointer">Perbarui</button>
+                              <button onclick="deleteCandidate('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold transition cursor-pointer">Hapus</button>
+                            </div>
+                          </td>
+                        ` : ""}
+                      </tr>
+                    `).join("") : `<tr><td colspan="9" class="p-8 text-center text-slate-400 font-medium">Belum ada data calon karyawan.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeMenu === "processes") {
+        const editingProc = state.editingProcessId
+          ? state.processes.find(pr => pr.id === state.editingProcessId) || null
+          : null;
+
+        contentHtml = `
+          <div class="space-y-6">
+            ${isAdmin ? `
+              <form id="process-form-card" onsubmit="saveProcess(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-4 ${editingProc ? "ring-2 ring-blue-500/40" : ""}">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">${editingProc ? "Perbarui Proses Rekrutmen Kandidat" : "Integrasi PTK & Calon Karyawan (8 Tahapan Proses Rekrutmen)"}</h3>
+                    <p class="text-xs text-slate-500">${editingProc ? "Perbarui tanggal tahapan, hasil MCU, status akhir, atau PKWT kandidat yang sedang berjalan" : "Pilih PTK dan kandidat lalu catat tanggal tiap tahapan hingga PKWT"}</p>
+                  </div>
+                  ${editingProc ? `<button type="button" onclick="cancelEditProcess()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">Batal Edit</button>` : ""}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih PTK *</label>
+                    <select name="ptk_id" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih PTK --</option>
+                      ${state.ptk.filter(p => {
+                        if (editingProc?.ptk_id === p.id) return true;
+                        if (!isMitraVisible(p.mitra_site)) return false;
+                        const st = getEffectivePtkStatus(p, state.processes);
+                        return st === "Belum diproses" || st === "Sedang diproses";
+                      }).map(p => {
+                        const prog = getPtkProgressSummary(p, state.processes);
+                        return `<option value="${p.id}" ${editingProc?.ptk_id === p.id ? "selected" : ""}>${escapeAttr(p.mitra_site)} • ${escapeAttr(p.dept)} • ${escapeAttr(p.permintaan)} (${prog.hiredCount}/${p.jumlah})</option>`;
+                      }).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Calon Karyawan *</label>
+                    <select name="candidate_id" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Kandidat --</option>
+                      ${state.candidates.filter(c => {
+                        if (editingProc?.candidate_id === c.id) return true;
+                        if (c.mitra_site && !isMitraVisible(c.mitra_site)) return false;
+                        const isBlocked = state.processes.some(pr => {
+                          if (pr.candidate_id !== c.id) return false;
+                          const isPkwt = pr.status_pkwt === "Signed / Hired" || pr.status_akhir === "Hired" || Boolean(pr.tgl_pkwt);
+                          const isActiveProcess = (pr.status_akhir || "Proses") === "Proses";
+                          return isPkwt || isActiveProcess;
+                        });
+                        return !isBlocked;
+                      }).map(c => `<option value="${c.id}" ${editingProc?.candidate_id === c.id ? "selected" : ""}>${escapeAttr(c.nama)} (${escapeAttr(c.nik)})</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tahapan Aktif</label>
+                    <select name="tahapan_aktif" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      ${TAHAPAN_LIST.map(t => `<option value="${t}" ${editingProc?.tahapan_aktif === t ? "selected" : ""}>${t}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Status Akhir</label>
+                    <select name="status_akhir" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      ${STATUS_AKHIR_PROSES_LIST.map(sa => `<option value="${sa}" ${editingProc?.status_akhir === sa ? "selected" : ""}>${sa}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">1. CALL (Tanggal)</label><input name="status_call" type="date" value="${normalizeDateInput(editingProc?.status_call)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">2. PEMBERKASAN (Tanggal)</label><input name="status_pemberkasan" type="date" value="${normalizeDateInput(editingProc?.status_pemberkasan)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">3. INTERVIEW USER & SPA (Tanggal)</label><input name="status_interview" type="date" value="${normalizeDateInput(editingProc?.status_interview)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">4. TEST TEORI / PRAKTEK (Tanggal)</label><input name="status_test" type="date" value="${normalizeDateInput(editingProc?.status_test)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">5. MCU (Tanggal)</label><input name="status_mcu" type="date" value="${normalizeDateInput(editingProc?.status_mcu)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">6. HASIL MCU (FIT / FOLLOW UP / UNFIT)</label>
+                    <select name="hasil_mcu" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="">-- Pilih Hasil MCU --</option>
+                      ${HASIL_MCU_LIST.map(hm => `<option value="${hm}" ${(editingProc?.hasil_mcu || "").toLowerCase() === hm.toLowerCase() ? "selected" : ""}>${hm}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Hasil MCU</label>
+                    <input name="tgl_hasil_mcu" type="date" value="${normalizeDateInput(editingProc?.tgl_hasil_mcu)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" />
+                  </div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">7. INDUKSI (Tanggal)</label><input name="status_induksi" type="date" value="${normalizeDateInput(editingProc?.status_induksi)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" /></div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">8. STATUS PKWT</label>
+                    <select name="status_pkwt" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                      <option value="" ${!editingProc?.status_pkwt ? "selected" : ""}>-</option>
+                      <option value="Proses TTD" ${editingProc?.status_pkwt === "Proses TTD" ? "selected" : ""}>Proses TTD</option>
+                      <option value="Signed / Hired" ${editingProc?.status_pkwt === "Signed / Hired" ? "selected" : ""}>Signed / Hired</option>
+                      <option value="Batal" ${editingProc?.status_pkwt === "Batal" ? "selected" : ""}>Batal</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal PKWT</label>
+                    <input name="tgl_pkwt" type="date" value="${normalizeDateInput(editingProc?.tgl_pkwt)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan</label>
+                    <input name="keterangan" value="${escapeAttr(editingProc?.keterangan)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" />
+                  </div>
+                </div>
+                <div class="pt-1 flex flex-wrap items-center gap-2.5">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl ${editingProc ? "bg-blue-600 hover:bg-blue-700" : "bg-slate-900 hover:bg-slate-800"} text-white text-sm font-semibold shadow-sm transition cursor-pointer">${editingProc ? "Perbarui Proses Rekrutmen" : "Simpan Proses Rekrutmen"}</button>
+                  ${editingProc ? `<button type="button" onclick="cancelEditProcess()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">Batal</button>` : ""}
+                </div>
+              </form>
+            ` : ""}
+
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Monitoring Tahapan Rekrutmen <span class="ml-1.5 px-2.5 py-0.5 rounded-full text-xs bg-violet-50 text-violet-700">${m.visibleProcs.length}</span></h3>
+              </div>
+              <div class="overflow-x-auto soft-scrollbar rounded-2xl border border-slate-200/70">
+                <table class="min-w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-600 bg-slate-50/90">
+                      <th class="p-3 font-bold">Mitra & PTK</th>
+                      <th class="p-3 font-bold">Kandidat & Status</th>
+                      <th class="p-3 font-bold">CALL</th>
+                      <th class="p-3 font-bold">PEMBERKASAN</th>
+                      <th class="p-3 font-bold">INTERVIEW USER & SPA</th>
+                      <th class="p-3 font-bold">TEST TEORI / PRAKTEK</th>
+                      <th class="p-3 font-bold">MCU</th>
+                      <th class="p-3 font-bold">HASIL MCU (TGL)</th>
+                      <th class="p-3 font-bold">INDUKSI</th>
+                      <th class="p-3 font-bold">PKWT (TGL)</th>
+                      ${isAdmin ? `<th class="p-3 font-bold">Aksi</th>` : ""}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white/70">
+                    ${m.visibleProcs.length ? m.visibleProcs.map(pr => {
+                      const ptk = state.ptk.find(x => x.id === pr.ptk_id) || {};
+                      const cand = state.candidates.find(x => x.id === pr.candidate_id) || {};
+                      return `
+                        <tr class="hover:bg-blue-50/30 transition">
+                          <td class="p-3"><b class="text-slate-900">${escapeAttr(ptk.mitra_site) || "-"}</b><br/><span class="text-slate-500">${escapeAttr(ptk.dept) || ""} • ${escapeAttr(ptk.permintaan) || ""}</span></td>
+                          <td class="p-3 font-bold text-slate-900">${escapeAttr(cand.nama) || "-"}<br/><span class="text-slate-500 font-mono font-normal">${escapeAttr(cand.nik) || ""}</span><br/><span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeAttr(pr.status_akhir) || "Proses"}</span></td>
+                          <td class="p-3 text-slate-700 whitespace-nowrap">${escapeAttr(pr.status_call) || "-"}</td>
+                          <td class="p-3 text-slate-700 whitespace-nowrap">${escapeAttr(pr.status_pemberkasan) || "-"}</td>
+                          <td class="p-3 text-slate-700 whitespace-nowrap">${escapeAttr(pr.status_interview) || "-"}</td>
+                          <td class="p-3 text-slate-700 whitespace-nowrap">${escapeAttr(pr.status_test) || "-"}</td>
+                          <td class="p-3 text-slate-700 whitespace-nowrap">${escapeAttr(pr.status_mcu) || "-"}</td>
+                          <td class="p-3 text-slate-700"><span class="font-semibold">${escapeAttr(pr.hasil_mcu) || "-"}</span><br/><span class="text-slate-400">${escapeAttr(pr.tgl_hasil_mcu) || "-"}</span></td>
+                          <td class="p-3 text-slate-700 whitespace-nowrap">${escapeAttr(pr.status_induksi) || "-"}</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700">${escapeAttr(pr.status_pkwt) || "-"}</span><br/><span class="text-slate-400">${escapeAttr(pr.tgl_pkwt) || "-"}</span></td>
+                          ${isAdmin ? `
+                            <td class="p-3 whitespace-nowrap">
+                              <div class="flex items-center gap-1.5">
+                                <button onclick="startEditProcess('${pr.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition cursor-pointer">Perbarui</button>
+                                <button onclick="deleteProcess('${pr.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold transition cursor-pointer">Hapus</button>
+                              </div>
+                            </td>
+                          ` : ""}
+                        </tr>
+                      `;
+                    }).join("") : `<tr><td colspan="11" class="p-8 text-center text-slate-400 font-medium">Belum ada data proses rekrutmen.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeMenu === "export") {
+        contentHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
+              <div class="space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">Multi-Sheet Workbook</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Export Data Monitoring (.xlsx)</h3>
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">Mengunduh file Excel berisi sheet <b>Data_PTK</b>, <b>Calon_Karyawan</b>, dan <b>Proses_Rekrutmen</b> sesuai cakupan akses mitra Anda saat ini.</p>
+              </div>
+              <button onclick="exportExcelAll()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Download Excel Monitoring</button>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-5 border-emerald-200/70">
+              <div class="space-y-2">
+                <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Laporan Hired / PKWT</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Export Rekap Lengkap Selesai PKWT (.xlsx)</h3>
+                <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">Khusus karyawan yang berstatus <b>Signed / Hired</b> dan sudah dilengkapi <b>Tanggal PKWT</b>, menggabungkan seluruh 28 kolom profil calon karyawan, data PTK/mitra, hasil & tanggal MCU, serta status & tanggal PKWT.</p>
+              </div>
+              <button onclick="exportExcelSelesaiPkwt()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition cursor-pointer">Download Rekap Selesai PKWT</button>
+            </div>
+          </div>
+        `;
+      } else if (state.activeMenu === "users" && isAdmin) {
+        contentHtml = `
+          <div class="space-y-6">
+            <form onsubmit="saveAppUser(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <div class="border-b border-slate-100 pb-3">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Tambah Akun User Monitoring</h3>
+                <p class="text-xs text-slate-500">Atur hak akses monitoring untuk cakupan Seluruh Mitra (ALL), MHU, atau IPT</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <input name="full_name" required placeholder="Nama Lengkap / Jabatan" class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" />
+                <input name="username" required placeholder="Username Login" class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" />
+                <input name="password" type="password" required placeholder="Password Login" class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white" />
+                <select name="role_scope" class="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white">
+                  <option value="ALL">Seluruh Mitra (ALL)</option>
+                  <option value="MHU">PT. AMM site MHU (MHU)</option>
+                  <option value="IPT">PT. AMM site IPT (IPT)</option>
+                </select>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">Simpan Akun User</button>
+            </form>
+
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-4">Daftar Akun User Monitoring</h3>
+              <div class="overflow-x-auto soft-scrollbar rounded-2xl border border-slate-200/70">
+                <table class="min-w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-600 bg-slate-50/90">
+                      <th class="p-3 font-bold">Nama</th>
+                      <th class="p-3 font-bold">Username</th>
+                      <th class="p-3 font-bold">Cakupan Mitra</th>
+                      <th class="p-3 font-bold">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white/70">
+                    ${state.users.length ? state.users.map(u => `
+                      <tr class="hover:bg-blue-50/30 transition">
+                        <td class="p-3 font-bold text-slate-900">${escapeAttr(u.full_name)}</td>
+                        <td class="p-3 font-mono text-slate-600">${escapeAttr(u.username)}</td>
+                        <td class="p-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">${escapeAttr(u.role_scope)}</span></td>
+                        <td class="p-3"><button onclick="deleteAppUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold transition cursor-pointer">Hapus</button></td>
+                      </tr>
+                    `).join("") : `<tr><td colspan="4" class="p-8 text-center text-slate-400 font-medium">Belum ada akun user monitoring.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="fixed inset-0 z-[999999] bg-[radial-gradient(ellipse_at_top_right,_#e0f2fe_0%,_#f8fafc_45%,_#f1f5f9_100%)] text-slate-800 flex flex-col md:flex-row overflow-hidden">
+          <aside class="hidden md:flex md:w-64 md:flex-col bg-white/90 backdrop-blur-xl border-r border-slate-200/80 p-4 justify-between">
+            <div>
+              <div class="flex items-center gap-3 px-2 py-2 mb-6">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-blue-700 text-white font-extrabold flex items-center justify-center text-sm shadow-md shadow-blue-900/15">SPA</div>
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900 leading-tight">Syah Perdana Abadi</div>
+                  <div class="text-[11px] font-medium text-slate-500">PT. AMM MHU & IPT</div>
+                </div>
+              </div>
+              <nav class="space-y-1.5">
+                ${navItems.map(item => `
+                  <button onclick="state.activeMenu='${item.id}'; render();" class="w-full text-left px-4 py-2.5 rounded-2xl text-sm font-semibold transition cursor-pointer ${state.activeMenu === item.id ? 'bg-slate-900 text-white shadow-md shadow-slate-900/10' : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900'}">
+                    ${item.label}
+                  </button>
+                `).join("")}
+              </nav>
+            </div>
+            <div class="border-t border-slate-200/80 pt-3.5 px-2">
+              <div class="text-xs font-bold text-slate-900 truncate">${escapeAttr(state.session.full_name)}</div>
+              <div class="text-[11px] font-medium text-slate-500 mb-2.5">Akses: <span class="text-blue-700 font-semibold">${isAdmin ? "ADMIN" : state.session.role_scope}</span></div>
+              <button onclick="handleLogout()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer">Keluar</button>
+            </div>
+          </aside>
+
+          <div class="flex-1 flex flex-col min-w-0 overflow-y-auto soft-scrollbar pb-24 md:pb-8">
+            <header class="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-slate-200/70 px-4 md:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base md:text-lg font-extrabold tracking-tight text-slate-900">${navItems.find(n => n.id === state.activeMenu)?.label || "Dashboard"}</h2>
+                <p class="text-[11px] font-medium text-slate-500">Akun aktif: ${escapeAttr(state.session.email || state.session.username)}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                ${allowedMitras.length > 1 ? `
+                  <select onchange="state.filterMitra=this.value; render();" class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer">
+                    <option value="ALL" ${state.filterMitra === "ALL" ? "selected" : ""}>Semua Mitra</option>
+                    ${allowedMitras.map(mt => `<option value="${mt}" ${state.filterMitra === mt ? "selected" : ""}>${mt}</option>`).join("")}
+                  </select>
+                ` : `<span class="px-3.5 py-2 text-xs rounded-xl bg-blue-50 text-blue-700 font-bold">${allowedMitras[0] || ""}</span>`}
+                <button onclick="handleLogout()" class="md:hidden px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold cursor-pointer">Keluar</button>
+              </div>
+            </header>
+
+            <main class="p-4 md:p-7 max-w-[1440px] w-full mx-auto">
+              ${contentHtml}
+            </main>
+          </div>
+
+          <nav class="md:hidden fixed bottom-3 left-3 right-3 z-30 bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-xl rounded-2xl px-2 py-1.5 flex justify-around">
+            ${navItems.map(item => `
+              <button onclick="state.activeMenu='${item.id}'; render();" class="flex flex-col items-center px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${state.activeMenu === item.id ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+                <span>${item.short}</span>
+              </button>
+            `).join("")}
+          </nav>
+        </div>
+      `;
+
+      if (state.activeMenu === "dashboard" && !state.loading) {
+        renderCharts(m);
+      }
+    }
+
+    window.state = state;
+    window.render = render;
+    initApp();
+  </script>
+</head>
+<body class="bg-slate-50 antialiased">
+  <div id="app-root"></div>
+</body>
+</html>
