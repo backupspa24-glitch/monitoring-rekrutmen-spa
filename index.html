@@ -1,3 +1,522 @@
+
+Conversation with Gemini
+ada 1 card posisi yang masih kosong belum terisi, tambahkan posisi persentase pencapaian PTK yang ada yaitu PTK yang Selesai / PTK yang aktif (baik itu masih belum dikerjakan atau proses, terkecuali PTK yang statusnya batal) dan status PTK juga ada beberapa posisi yaitu : Belum diproses, Sedang diproses, Selesai Proses, Batal, dan Hold
+
+Card ke-8 di Dashboard kini sudah terisi dan seluruh pilihan Status PTK sudah disesuaikan dengan kebutuhan Anda. Silakan unduh index.html terbaru di bawah ini:
+
+HTML icon
+index
+ HTML 
+Ringkasan Penyesuaian
+Card Pencapaian PTK: Menampilkan persentase pencapaian dengan rumus PTK Selesai / PTK Aktif (mencakup PTK yang Selesai Proses, Sedang Diproses, dan Belum Diproses, serta mengecualikan PTK yang berstatus Batal), lengkap dengan keterangan rasio jumlah PTK-nya.
+
+Pilihan Status PTK Baru: Dropdown input PTK dan rekap grafik kini menggunakan 5 status: Belum diproses, Sedang diproses, Selesai Proses, Batal, dan Hold.
+
+Silakan ganti file lama Anda dengan index.html ini lalu refresh browser. Apakah ada bagian lain di tampilan atau logika hitung yang ingin disesuaikan lagi?
+
+Pesan error tersebut muncul karena di database Supabase pada tabel ptk_requests masih terpasang aturan check constraint bernama ptk_requests_status_ptk_check (kemungkinan dari skema awal hanya mengizinkan nilai seperti 'Open', 'Closed', atau 'Batal'), sehingga nilai baru seperti 'Belum diproses', 'Sedang diproses', 'Selesai Proses', atau 'Hold' ditolak saat proses INSERT.
+
+Solusi 1: Perbarui Constraint di Supabase (Direkomendasikan)
+Buka Supabase Dashboard 
+→
+→ SQL Editor 
+→
+→ jalankan perintah SQL berikut agar kolom status_ptk menerima status baru:
+
+SQL
+ALTER TABLE public.ptk_requests
+DROP CONSTRAINT IF EXISTS ptk_requests_status_ptk_check;
+
+ALTER TABLE public.ptk_requests
+ADD CONSTRAINT ptk_requests_status_ptk_check
+CHECK (
+  status_ptk IN (
+    'Belum diproses',
+    'Sedang diproses',
+    'Selesai Proses',
+    'Batal',
+    'Hold',
+    'Open',
+    'Closed'
+  )
+);
+Setelah menjalankan SQL tersebut, klik Run, lalu coba simpan kembali data PTK di aplikasi Anda tanpa perlu mengubah file HTML.
+
+Solusi 2: Alternatif Jika Tidak Ingin Mengubah Constraint Database
+Jika constraint di Supabase tetap ingin dipertahankan pada nilai lama ('Open', 'Closed', 'Batal'), maka payload status_ptk saat simpan ke Supabase dapat dipetakan kembali ke nilai lama sementara tampilan badge/rekap di UI tetap membaca status prosesnya.
+
+Apakah Anda ingin saya buatkan versi index.html dengan pemetaan otomatis tersebut, atau Anda langsung menjalankan SQL di Supabase?
+
+pada status akhir ini juga tambahkan Hold, karena kadang ada ptk diminta 6, realisasi 3 dan sisanya masih di hold dulu, kemudian pada hasil MCU (Fit/Follow Up/Unfit) jadikan dropdown list saja, kemudian point no 1 yaitu CALL sampai kolom nomor 5. MCU pastikan formaat tanggal, dan juga nomor 7 dalam bentuk format tanggal. kemudian pada bagian bawah monitoring tahapan rekrutment pada bagian aksi, hanya tersedia menu "hapus" tidak ada menu "Perbarui" untuk memperbarui proses rekrutmen karyawan yang sedang berlangsung tersebut, dan juga pada menu calon karyawan pastikan jenis kelamin, status, agama dan Pendidikan menggunakan drop down list, dan pada menu database calon karyawan pada aksi hanya tersedia "hapus" tidak ada menu "perbarui" untuk penyesuaian data jika ada kekeliruan input data calon karyawan tersebut
+
+Seluruh penyesuaian yang Anda minta sudah diterapkan pada berkas index.html terlampir.   
+image_b39868.jpg
+
+Ringkasan Perubahan pada index.html
+Status Akhir (Hold): Ditambahkan opsi Hold pada dropdown Status Akhir di form Proses Rekrutmen (bersama Proses, Hired, dan Gugur / Reject) agar kandidat yang ditahan sementara—misalnya saat kuota PTK sudah terpenuhi sebagian dan sisanya di-hold—dapat dicatat dengan jelas.   
+image_b39868.jpg
+
+Hasil MCU (Dropdown List): Field 6. HASIL MCU (FIT / FOLLOW UP / UNFIT) diubah menjadi dropdown dengan pilihan Fit, Follow Up, dan Unfit.   
+image_b39868.jpg
+
+Format Tanggal Tahapan (1. CALL s.d. 5. MCU & 7. INDUKSI): Input 1. CALL, 2. PEMBERKASAN, 3. INTERVIEW USER & SPA, 4. TEST TEORI / PRAKTEK, 5. MCU, serta 7. INDUKSI kini menggunakan input tanggal (type="date") agar pencatatan tanggal tahapan seragam.   
+image_b39868.jpg
+
+Aksi "Perbarui" pada Monitoring Tahapan Rekrutmen: Pada tabel Monitoring Tahapan Rekrutmen, tombol Perbarui ditambahkan di samping Hapus; saat diklik, form akan memuat data proses terkait ke mode edit dan menjalankan UPDATE ke Supabase saat disimpan.   
+image_b39868.jpg
+
+Dropdown pada Menu Calon Karyawan: Field JENIS KELAMIN, STATUS, AGAMA, dan PENDIDIKAN kini menggunakan dropdown list lengkap dengan nilai terpilih otomatis saat mode edit aktif.
+
+Aksi "Perbarui" pada Database Calon Karyawan: Tombol Perbarui ditambahkan di samping Hapus pada tabel Database Calon Karyawan sehingga kekeliruan input profil atau NIK/domisili/posisi dapat langsung diperbaiki dan disimpan kembali ke Supabase.
+
+Catatan Supabase: Pastikan kolom-kolom tanggal pada tabel recruitment_processes di Supabase bertipe date atau text yang kompatibel dengan format YYYY-MM-DD, serta check constraint ptk_requests_status_ptk_check sudah mencakup 'Hold' jika Anda juga menyimpan status Hold pada PTK.   
+image_b2afc5.jpg
++ 1
+
+mana lampirannya?
+
+Your HTML file is ready
+
+HTML icon
+index
+ HTML 
+Berikut lampiran file index.html untuk aplikasi Monitoring Rekrutmen — PT. Syah Perdana Abadi yang sudah terhubung dengan konfigurasi Supabase Anda serta dilengkapi fitur pembaruan data kandidat & proses rekrutmen. Silakan unduh dan gunakan langsung file tersebut.
+
+kenapa status PTK masih belum diproses, padahal PTK sudah selesai di proses hingga PKWT
+
+Penyebab utamanya ada pada cara kolom STATUS di tabel Daftar PTK dibaca dan ditampilkan.   
+index.html
++ 1
+
+1. Penyebab di Kode Aplikasi
+Kolom STATUS di tabel PTK menampilkan nilai mentah ptk.status_ptk: Pada tabel Daftar PTK, status yang tampil diambil langsung dari normalizeStatusPtk(p.status_ptk) di tabel ptk_requests. Jadi jika saat input PTK status awalnya dipilih Belum diproses, maka di tabel PTK tulisannya akan tetap Belum diproses meskipun di menu Proses Rekrutmen kandidatnya sudah berjalan sampai Signed / Hired dan punya tgl_pkwt.   
+index.html
++ 1
+
+Sinkronisasi otomatis hanya terjadi di Dashboard (computeMetrics): Di halaman Dashboard, sistem memang sudah menghitung hiredCountByPtk dari recruitment_processes (yang status_pkwt === "Signed / Hired" dan tgl_pkwt terisi) untuk mengkategorikan PTK sebagai terpenuhi/proses. Namun, logika otomatis tersebut tidak mengubah nilai status_ptk di database maupun pada badge STATUS di baris tabel Daftar PTK.   
+index.html
+
+Belum ada tombol edit/perbarui untuk baris PTK: Di menu Data PTK, baris tabel saat ini hanya memiliki tombol Hapus, belum ada tombol Perbarui/Edit untuk mengubah status_ptk secara langsung dari tabel.   
+index.html
++ 1
+
+2. Cara Mengatasinya
+Cara cepat saat ini: Saat menginput PTK baru atau memperbarui data di Supabase (ptk_requests), ubah status_ptk menjadi Sedang diproses saat proses berjalan dan Selesai Proses ketika kebutuhan PTK sudah terpenuhi.   
+index.html
+
+Perbaikan permanen di index.html: Kita bisa menyelaraskan status di tabel Daftar PTK agar otomatis ikut terbaca sebagai Selesai Proses (bila jumlah Signed / Hired dengan tgl_pkwt sudah mencapai jumlah PTK) atau Sedang diproses (bila sudah ada proses/kandidat yang berjalan), serta menambahkan tombol Perbarui pada tabel PTK jika ingin mengubah status manual.
+
+Apakah Anda ingin saya perbarui file index.html-nya agar status di tabel Daftar PTK otomatis menyesuaikan dengan progres Proses Rekrutmen / PKWT sekaligus menambah fitur edit PTK?
+
+perbarui file index.html
+
+File index.html sudah diperbarui dan dilampirkan di bawah ini.
+
+HTML icon
+index
+ HTML 
+Pembaruan yang Diterapkan
+Sinkronisasi Otomatis Status PTK: Kolom STATUS di tabel Daftar PTK kini otomatis membaca progres dari Proses Rekrutmen—berubah menjadi Sedang diproses saat kandidat mulai diproses dan Selesai Proses ketika jumlah kandidat berstatus Signed / Hired (dengan tgl_pkwt terisi) sudah memenuhi JUMLAH kebutuhan PTK, sekaligus ikut memperbarui kolom status_ptk di database Supabase saat proses disimpan/diperbarui.
+
+Progres Pemenuhan & Nama Kandidat: Kolom JUMLAH menampilkan progres pemenuhan (misalnya 1 / 1 PKWT), dan kolom CALON/KANDIDAT otomatis menampilkan nama kandidat yang terhubung di proses rekrutmen jika kolom manual pada PTK dikosongkan.
+
+Tombol Perbarui pada Daftar PTK: Ditambahkan tombol Perbarui di setiap baris tabel Daftar PTK untuk mengedit detail atau status PTK (Belum diproses, Sedang diproses, Selesai Proses, Batal, Hold) secara langsung.
+
+Pada menu proses rekrutmen ini, harusnya PTK yang statusnya sudah selesai tidak lagi masuk dalam daftar pilih ptk diatas ini
+
+File index.html sudah diperbarui dan dilampirkan di bawah ini.
+
+HTML icon
+index
+ HTML 
+Perubahan yang Diterapkan
+Filter Dropdown Pilih PTK *: Daftar PTK pada menu Proses Rekrutmen sekarang hanya menampilkan PTK yang berstatus Belum diproses atau Sedang diproses (dan sesuai filter mitra aktif). PTK dengan status Selesai Proses, Batal, atau Hold otomatis tidak lagi muncul di pilihan input baru.   
+index.html
++ 1
+
+Indikator Sisa Kuota pada Opsi PTK: Setiap opsi pada Pilih PTK * kini menampilkan progres terpenuhi dibanding kuota (misalnya 0/7 atau 1/1), serta tetap mempertahankan PTK yang bersangkutan apabila Anda menekan tombol Perbarui pada riwayat proses yang sudah ada.   
+index.html
++ 1
+
+pada pilih kandidat ini juga, harusnya karyawan yang sudah PKWT atau sudah proses pada ptk yang lain tidak lagi muncul dalam pilihan disini
+
+File index.html sudah diperbarui dan dilampirkan di bawah ini.
+
+HTML icon
+index
+ HTML 
+Perubahan yang Diterapkan
+Filter Dropdown Pilih Calon Karyawan *: Kandidat yang sudah berstatus PKWT (Signed / Hired / memiliki Tanggal PKWT) maupun yang masih berstatus Proses pada PTK lain otomatis disembunyikan dari daftar pilihan pada form Proses Rekrutmen.
+
+Pengecualian untuk Kandidat yang Gugur/Hold & Mode Edit: Kandidat tetap dapat dipilih kembali apabila sebelumnya berstatus Gugur / Reject atau Hold (dan belum PKWT), serta tetap ditampilkan saat Anda menekan tombol Perbarui pada baris proses kandidat tersebut.
+
+saya coba trial report ke excel berikut hasilnya, bisakah hasilnya kita sesuaikan menjadi sesuai screenshoot yang saya kirim
+
+https://lh3.googleusercontent.com/gg/AJWXcNfURsnnnmNEVKcOztqQzRAtnlfgRvSUs0nmDw4enU7AekzFZZKqMKliBJOJS3oahsRglMBW3L2XUYRY8edoC69c_kkmpZJyI_6rXydfgJXc3MMPIopsBbvhR3dmqt9IYFGysNjYP99DkP5RW83vekLh1t4Q31cUhlTOZqEplEw1ngF23spgd72NG_19e8gqL7bFcGSOEoF98mhW7VNBznYmk5j7jE2aJXRWSRq8PtryhxEb1_2lYN1MaLC9x-l3z3x7utHdoRu1UjUyiqEeVAiSZBnQHA1Ib2m-1Th5IxkX0AxPpby_UKeNwmj0UaywvOVMplNm8W-d42WZW6-K0kB9=s1600
+https://lh3.googleusercontent.com/gg/AJWXcNeiEQkId7cBpzbSc7-OBIJdlu-CE_6JiZUTquxwGXXAJ90wm3dPdiCbm7i4hUZTzW6e3y0a0Tesi2GuWEIgMneCsmaLtE-kfzZg175kEhGN1MEAX5IIttA-Q0G7uTWaZ9GJFkLsu4Sq0LG2VPcF_TfVXJZLPxaVobpRGxubeRhZxs115hjYDyKuzkrZm8W-q6GDygp-JYJhyKRrrqp3MgRPuuiW7eSxidvR1Tsva6iBTscw-B1EEhORh3GWgnrVxpAmitHWcrt4UKVydzuPS01Vb3IW_m9Vc4hSDWWVC5BCmOkjkN-zkqquTpVl4yN5HpLIoUsyhh_CiRZcSaCrYJw=s1600
+https://lh3.googleusercontent.com/gg/AJWXcNd4pbeQlpjeajyozP-ruyGKqzMo9_zRiM54ypmPhYfq4ef074DdyWMVZ1HQgtDaW5LEAFeCXGSr70Mf4UhoEMGYyd2k0_7GgPxBZ4ltpS9tf6QkajArt0opdeLU0PD6gErkidOPsz0N5M-UQ75fTFa6w-7jEvMQ2RqGyaeeIB-3kT0GwGINtHy5F5l-RwxHu6A6J2ERYnkyQPenbFCVIY9_OkMEZe_WMB1gO0oAAUS9-adl5jLS4qUAG8uQOvdMUgrXIRTNWOcCnio9KaA3qHUg044sHx61Vsg8GpscNwojHh8eSrcvTB-a81_XzSmL7BzzP2ACcBDHdaO5OCSQiaHU=s1600
+Bisa. Susunan kolom pada export Excel di aplikasi (index.html) dan contoh file hasil penyesuaian (Rekap_Selesai_PKWT_Disesuaikan.xlsx) sudah disesuaikan agar mengikuti urutan dan nama kolom persis seperti pada gambar yang Anda kirimkan.   
+image_be2393.png
+
+Ringkasan Penyesuaian Kolom (33 Kolom)
+Data Diri & Kontak: NO, NAMA, NIK, TEMPAT_LAHIR, TANGGAL_LAHIR, USIA, JENIS_KELAMIN, STATUS, AGAMA, ALAMAT, DOMISILI, REKOM, NO_HP, EMAIL
+
+Pendidikan & Riwayat Kerja: PENDIDIKAN, JURUSAN, UNIVERSITAS_SMA_SMK, TAHUN_LULUS, IPK, PENGALAMAN_KERJA_TERAKHIR, LAMA_PENGALAMAN, PENGALAMAN_ORGANISASI, SERTIFIKASI, SKILL
+
+Fisik, Kesehatan & Penempatan PKWT: TINGGI_BADAN, BERAT_BADAN, BMI, STATUS_KESEHATAN, VAKSIN, TANGGAL_PKWT, DEPT, POSISI, MITRA_SITE   
+image_be2393.png
+
+File yang Dihasilkan
+index.html — fungsi buildSelesaiPkwtRow, exportExcelAll, dan exportExcelSelesaiPkwt sudah memakai urutan 33 kolom tersebut, sekaligus menambahkan sheet Selesai_PKWT pada file export gabungan.
+
+Rekap_Selesai_PKWT_Disesuaikan.xlsx — contoh file hasil konversi dari data trial Anda dengan struktur kolom yang sudah disesuaikan.   
+image_be2393.png
+
+HTML icon
+index
+ HTML 
+XLSX icon
+Rekap_Selesai_PKWT_Disesuaikan
+A	B	C	D	E	F	G	H	I	J	K	L	M	N	O	P	Q	R	S	T	U	V	W	X	Y	Z	AA	AB	AC	AD	AE	AF	AG
+1	NO	NAMA	NIK	TEMPAT_LAHIR	TANGGAL_LAHIR	USIA	JENIS_KELAMIN	STATUS	AGAMA	ALAMAT	DOMISILI	REKOM	NO_HP	EMAIL	PENDIDIKAN	JURUSAN	UNIVERSITAS_SMA_SMK	TAHUN_LULUS	IPK	PENGALAMAN_KERJA_TERAKHIR	LAMA_PENGALAMAN	PENGALAMAN_ORGANISASI	SERTIFIKASI	SKILL	TINGGI_BADAN	BERAT_BADAN	BMI	STATUS_KESEHATAN	VAKSIN	TANGGAL_PKWT	DEPT	POSISI	MITRA_SITE
+2	1	Budi Santoso	6.40201E+15	Tenggarong	1996-05-15	30	Laki-laki	Menikah	Islam	Jl. Mangkurawang No. 12	Kutai Kartanegara	Internal SPA	81255001122	budi.santoso@example.com	SMK	Teknik Kendaraan Ringan	SMKN 1 Tenggarong	2014	84.5	Driver Operasional Logistik	2 Tahun	Karang Taruna	SIM B1 Umum, K3 Dasar	Defensive Driving, Basic Inspection	172	68	23	Sehat	Booster 1	2026-12-13	PRODUKSI	DRIVER LV	PT. AMM site MHU
+3																																	
+Jika saya ingin membuka lewat hp, link mana yang saya masukkan ke browser untuk aplikasi ini tadi
+
+Aplikasi yang baru saja disesuaikan tersebut berupa file HTML tunggal (index.html / index_10.html) yang terhubung ke Supabase ([https://emhcbjtsegwfvekivgku.supabase.co](https://emhcbjtsegwfvekivgku.supabase.co)), sehingga belum otomatis memiliki link publik (URL internet) hanya dari file tersebut saja.   
+index.html
+
+Agar bisa dibuka lewat browser HP di mana saja, file index.html perlu di-hosting terlebih dahulu. Berikut langkah yang paling praktis:
+
+Upload ke layanan hosting gratis (paling mudah): unggah file index.html ke GitHub Pages, Vercel, atau Netlify. Setelah di-deploy, platform tersebut akan memberikan link https://... yang bisa langsung Anda buka di browser HP.
+
+Buka lewat jaringan lokal (jika hanya di-tes di rumah/kantor): jalankan file index.html menggunakan local web server di laptop/PC (misalnya Live Server di VS Code atau python -m http.server), lalu buka dari HP menggunakan alamat IP lokal komputer tersebut (contoh: [http://192.168.](http://192.168.)x.x:8000) selama HP dan komputer berada di jaringan Wi-Fi yang sama.
+
+
+index.html
+(Catatan: link [https://emhcbjtsegwfvekivgku.supabase.co](https://emhcbjtsegwfvekivgku.supabase.co) yang ada di dalam kode adalah alamat database/API Supabase, bukan link halaman antarmuka aplikasi.)   
+index.html
+
+Apakah Anda ingin saya bantu buatkan panduan singkat upload ke GitHub Pages atau Vercel agar aplikasi ini langsung punya link `
+
+sebelum kita lanjut, posting ke github mana yang rekomendasi lebih baik dari sisi kecepatan, kemudahan proses, dan keamanan data apakah dengan mendaftar domain sendiri, atau menggunakan github
+
+Untuk kebutuhan Anda—aplikasi monitoring rekrutmen berbasis index.html + Supabase—menggunakan GitHub (GitHub Pages) tanpa domain sendiri adalah rekomendasi terbaik untuk memulai, terutama jika prioritas utamanya adalah kecepatan dan kemudahan proses.
+
+Berikut perbandingan ringkas berdasarkan tiga aspek yang Anda tanyakan:
+
+1. Kecepatan & Kemudahan Proses
+GitHub Pages bawaan (username.github.io/repo): paling cepat dan praktis. Anda cukup mengunggah index.html, mengaktifkan GitHub Pages, dan link langsung aktif dalam hitungan menit tanpa perlu konfigurasi DNS atau menunggu propagasi domain.
+
+Mendaftar domain sendiri (Custom Domain): menambah langkah ekstra (membeli domain, mengurus verifikasi/pembayaran, lalu mengatur DNS record seperti A / CNAME dan menunggu propagasi). Lebih cocok jika Anda ingin tampilan link yang lebih resmi/bermerek (misalnya rekrutmen.namaperusahaan.com).
+
+2. Keamanan Data
+Letak keamanan data ada di backend & akses, bukan di nama domain: data kandidat, PTK, dan proses rekrutmen Anda tersimpan di Supabase, sedangkan file index.html hanya antarmuka di sisi browser.
+
+Keduanya memakai HTTPS: baik subdomain bawaan GitHub Pages maupun custom domain di GitHub Pages (dengan sertifikat TLS/SSL aktif) sama-sama mengenkripsi koneksi di browser.
+
+Hal yang paling menentukan keamanan aplikasi Anda:
+
+Pastikan Row Level Security (RLS) di tabel Supabase (ptk_requests, candidates, recruitment_processes, app_users) dikonfigurasi dengan benar agar data tidak mudah diakses atau diubah sembarangan di luar alur aplikasi.
+
+Perhatikan juga bahwa SUPABASE_ANON_KEY dan kredensial login user monitoring di dalam file HTML sisi klien tetap bisa terlihat oleh pengguna yang memeriksa kode sumber halaman di browser—jadi pastikan aturan akses di Supabase sudah ketat dan kredensial tidak memakai akun super-privilege yang tidak semestinya.
+
+Privasi repositori: pada paket gratis GitHub, GitHub Pages umumnya dipakai dari repositori public (kode antarmuka/HTML dapat dilihat publik, walau data dinamisnya tetap bergantung pada aturan akses Supabase), sedangkan domain sendiri lebih memberi nilai tambah pada identitas/kepercayaan pengguna saat membuka link.
+
+Rekomendasi Praktis
+Tahap awal / trial & operasional cepat: pakai GitHub Pages dengan URL bawaan dulu agar cepat jalan dan mudah diuji di HP.
+
+Tahap lanjutan / publikasi resmi perusahaan: hubungkan domain sendiri ke GitHub Pages tersebut jika memang membutuhkan alamat web resmi perusahaan.
+
+Apakah Anda ingin langsung dibantu langkah-langkah upload index.html ke GitHub Pages, atau sekalian mengecek kesiapan aturan akses/keamanan data di Supabase sebelum dipublikasikan?
+
+ok kita coba lanjutkan langkah ke github pages
+
+Siap, kita lanjutkan ke GitHub Pages untuk file index.html yang sudah disesuaikan. Pastikan Anda menggunakan file index.html terbaru (dengan nama persis huruf kecil index.html, bukan INDEX.html) agar langsung terbaca sebagai halaman utama situs.   
+index.html
+
+Langkah 1: Buat Repositori Baru di GitHub
+Login ke akun GitHub Anda di browser.
+
+Klik tombol + (atau New repository) lalu beri nama repositori, misalnya monitoring-rekrutmen-spa.
+
+Pilih Public (agar dapat di-hosting lewat GitHub Pages gratis), lalu klik Create repository.
+
+Langkah 2: Upload File index.html
+Di halaman repositori yang baru dibuat, klik uploading an existing file (atau Add file → Upload files).
+
+Tarik/pilih file index.html yang sudah kita sesuaikan sebelumnya.
+
+Isi Commit message (misalnya Upload aplikasi monitoring rekrutmen), lalu klik Commit changes.
+
+Langkah 3: Aktifkan GitHub Pages
+Masuk ke tab Settings di dalam repositori tersebut.
+
+Pada menu sebelah kiri, klik Pages.
+
+Di bagian Build and deployment → Branch, pilih main dan folder / (root), lalu klik Save.
+
+Tunggu sekitar 1–2 menit hingga proses build selesai. Link aplikasi Anda akan muncul dengan format:
+https://<username-github>.github.io/<nama-repo>/
+
+Langkah 4: Buka di Browser HP
+Salin link https://<username-github>.github.io/<nama-repo>/ tersebut.
+
+Buka di browser HP (Chrome/Safari), lalu login menggunakan akun Admin atau User Monitoring Anda.
+
+Setelah link GitHub Pages aktif dan dibuka di HP, apakah ada kendala saat login atau tampilan di layar HP yang ingin langsung kita rapikan?
+
+
+ada lagi yang harus di setting, sebelum create repository
+
+Tidak ada yang wajib diubah lagi—pengaturan yang tampil pada layar Anda sudah siap untuk langsung klik Create repository.   
+image_eb95a7.png
+
+Berikut pengecekan singkat pada bagian yang terlihat:
+
+Owner & Repository name: backupspa24-glitch / monitoring-rekrutmen-spa (sudah tersedia).
+
+Description: opsional, boleh dikosongkan atau diisi catatan singkat seperti Aplikasi Monitoring Rekrutmen SPA.
+
+Choose visibility: Public (sudah sesuai).
+
+Add README, Add .gitignore, Add license, Choose hash algorithm: pengaturan bawaan (Off / No .gitignore / No license / SHA-1) sudah aman dan tidak menghalangi upload index.html maupun pengaktifan GitHub Pages.
+
+
+image_eb95a7.png
+Silakan klik Create repository, lalu lanjutkan mengunggah file index.html di halaman berikutnya.
+
+sudah create repository
+
+Mantap, sekarang lanjut ke upload file index.html dan mengaktifkan GitHub Pages di repositori backupspa24-glitch/monitoring-rekrutmen-spa.   
+image_eb95a7.png
+
+1. Upload File index.html
+Pada halaman Quick setup repositori yang baru muncul, cari dan klik tautan biru bertuliskan uploading an existing file.
+
+Pastikan file yang Anda pilih bernama persis index.html (jika hasil download bernama index_10.html atau INDEX.html, ubah namanya terlebih dahulu menjadi index.html huruf kecil semua).   
+index.html
+
+Tarik file index.html ke area upload, lalu klik tombol hijau Commit changes di bagian bawah.
+
+2. Aktifkan GitHub Pages
+Klik tab Settings di bagian atas halaman repositori.
+
+Pada panel menu sebelah kiri, klik Pages.
+
+Di bagian Branch, klik dropdown None, pilih main, pastikan foldernya / (root), lalu klik Save.
+
+Tunggu sekitar 1–2 menit lalu refresh halaman tersebut hingga muncul kotak bertuliskan:
+Your site is live at [https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/](https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/)
+
+Link [https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/](https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/) itulah yang langsung Anda buka di browser HP. Kabari jika sudah muncul atau ada tampilan yang berbeda di layar Anda!   
+image_eb95a7.png
+
+
+hasilnya seperti ini ketika klik commit
+
+Error 400 Bad Request pada [github.com/backupspa24-glitch/monitoring-rekrutmen-spa/upload](https://github.com/backupspa24-glitch/monitoring-rekrutmen-spa/upload) terjadi karena sesi form upload GitHub terputus atau cookie/request besar saat upload file gagal diproses (terlihat juga ikon VPN di pojok kanan atas browser yang sering memicu perubahan IP/token CSRF di tengah proses upload).   
+image_eb9d44.png
+
+Gunakan cara alternatif berikut yang jauh lebih stabil dan tidak melewati halaman /upload:
+
+Cara Paling Mudah: Buat File Langsung di GitHub (Copy–Paste)
+Buka kembali halaman utama repositori Anda: [https://github.com/backupspa24-glitch/monitoring-rekrutmen-spa](https://github.com/backupspa24-glitch/monitoring-rekrutmen-spa).   
+image_eb9d44.png
+
+Jika status VPN di pojok kanan atas browser tidak diperlukan, matikan sementara agar koneksi ke GitHub stabil.   
+image_eb9d44.png
+
+Klik tautan biru creating a new file (di baris Quick setup yang sama dengan uploading an existing file).
+
+Pada kolom nama file (Name your file...), ketik persis: index.html.
+
+Buka file index.html (atau index_10.html) di komputer Anda menggunakan Notepad / editor teks, tekan Ctrl + A lalu Ctrl + C untuk menyalin seluruh isinya.   
+index.html
+
+Klik area editor besar di halaman GitHub, tekan Ctrl + V untuk menempelkan kode tersebut.
+
+Klik tombol hijau Commit changes... di pojok kanan atas, lalu konfirmasi Commit changes.
+
+Setelah file index.html berhasil tersimpan di repositori, langsung lanjut ke Settings → Pages → Branch: main → Save untuk mengaktifkan link GitHub Pages Anda.
+
+ok sudah, apakah ini ada masa berlakunya?
+
+Tidak ada masa berlaku (expired) khusus untuk aplikasi yang sudah terpasang di GitHub Pages maupun database Supabase Anda—selama kedua akun tersebut aktif, link [https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/](https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/) bisa terus diakses tanpa batas waktu.
+
+Namun, ada beberapa ketentuan pemeliharaan dari masing-masing layanan gratis yang perlu Anda ketahui agar aplikasi tetap lancar digunakan jangka panjang:
+
+GitHub Pages (Hosting Halaman):
+
+Gratis selamanya: tidak ada masa uji coba atau tanggal kedaluwarsa selama repositori tetap ada dan tidak melanggar ketentuan penggunaan GitHub.
+
+Batas wajar penggunaan: dibatasi kuota bandwidth sekitar 100 GB/bulan dan ukuran situs maksimal 1 GB (untuk file index.html Anda yang hanya ~100 KB, batas ini sangat jauh dari penuh).
+
+Supabase (Database & Login):
+
+Proyek gratis tidak punya tanggal kedaluwarsa, namun proyek pada paket gratis akan otomatis di-pause (dijeda sementara) jika tidak ada aktivitas sama sekali selama 7 hari berturut-turut (misalnya tidak ada yang membuka aplikasi, login, atau membaca/menulis data selama seminggu penuh).
+
+Jika ter-pause karena lama tidak dibuka, data Anda tidak hilang—Anda cukup membuka dashboard Supabase (supabase.com) dan klik Restore project untuk mengaktifkannya kembali dalam 1–2 menit.
+
+Kuota database gratis: penyimpanan database hingga 500 MB dan transfer data 5 GB/bulan (cukup untuk puluhan ribu baris data kandidat dan PTK).
+
+Tips Agar Tetap Aktif:
+
+Buka dan gunakan aplikasi minimal seminggu sekali (atau cukup buka halaman dashboard dan login) supaya proyek Supabase tetap aktif tanpa pernah masuk mode pause.
+
+Lakukan Export Excel secara berkala sebagai cadangan (backup) lokal di komputer Anda.
+
+Apakah link GitHub Pages-nya sudah berhasil dibuka lewat HP Anda sekarang?
+
+yang mana address untuk saya masukkan di hp
+
+Alamat (URL) yang harus Anda masukkan ke browser HP adalah:
+
+[https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/](https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/)
+
+Pada screenshot tersebut, tertulis pesan "Your GitHub Pages site is currently being built from the main branch" — artinya GitHub sedang memproses publikasinya (biasanya memakan waktu 1–2 menit).   
+image_ebfa81.jpg
+
+Lakukan langkah singkat ini sebelum membukanya di HP:
+
+Refresh halaman Settings → Pages di komputer Anda setelah 1–2 menit.   
+image_ebfa81.jpg
+
+Verifikasi: Di bagian atas tulisan GitHub Pages, akan muncul kotak baru bertuliskan "Your site is live at [https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/](https://backupspa24-glitch.github.io/monitoring-rekrutmen-spa/)" beserta tombol Visit site.
+
+Buka alamat tersebut di browser HP (Safari/Chrome) setelah kotak "Your site is live" muncul.
+
+Verifikasi: Halaman login PT. Syah Perdana Abadi langsung terbuka di layar HP.
+
+(Catatan: Jangan masukkan alamat [github.com/backupspa24-glitch/](https://github.com/backupspa24-glitch/)... di HP karena itu adalah halaman pengaturan/kode GitHub Anda, bukan halaman aplikasi.)   
+image_ebfa81.jpg
+
+ada 2 menu login ini, bisa kamu jelaskan apa fungsinya?
+
+Kedua menu login tersebut memisahkan akses antara pengelola/operator data dan pembaca/pemantau laporan.   
+index.html
++ 1
+
+1. Login Admin (Supabase Auth)
+Cara masuk: menggunakan Email Admin dan Password Admin yang terdaftar di autentikasi Supabase.   
+index.html
++ 1
+
+Fungsi & hak akses:
+
+Akses penuh ke seluruh mitra/site (PT. AMM site MHU dan PT. AMM site IPT).
+
+Bisa menambah, memperbarui, dan menghapus data pada menu Data PTK, Calon Karyawan, dan Proses Rekrutmen.
+
+Bisa membuka menu Manajemen User untuk membuat atau menghapus akun User Monitoring.
+
+Bisa mengunduh laporan di menu Export Excel.
+
+
+index.html
+2. Login User Monitoring (Global / Site)
+Cara masuk: menggunakan Username dan Password yang tersimpan di tabel app_users di Supabase.   
+index.html
++ 1
+
+Fungsi & hak akses:
+
+Dirancang khusus untuk memantau progres rekrutmen (melihat angka dashboard, grafik, tabel PTK, kandidat, tahapan proses rekrutmen, dan mengunduh Export Excel) tanpa form input/edit/hapus data maupun menu Manajemen User.
+
+Cakupan datanya mengikuti pengaturan role_scope akun tersebut:
+
+ALL: dapat melihat semua mitra (PT. AMM site MHU dan PT. AMM site IPT) serta mengganti filter mitra di header.
+
+MHU: hanya melihat data khusus PT. AMM site MHU.
+
+IPT: hanya melihat data khusus PT. AMM site IPT.
+
+
+index.html
+Perbandingan Singkat
+Aspek	Login Admin	Login User Monitoring
+Kredensial	
+Email & Password Admin 
+index.html
++ 1
+
+Username & Password (app_users) 
+index.html
++ 1
+
+Input / Edit / Hapus Data	
+Ya 
+index.html
+
+Tidak (hanya lihat/pantau) 
+index.html
+
+Menu Manajemen User	
+Ya 
+index.html
+
+Tidak 
+index.html
+
+Export Excel	
+Ya 
+index.html
+
+Ya 
+index.html
+
+Cakupan Mitra	
+Semua mitra 
+index.html
+
+Sesuai scope akun (ALL, MHU, atau IPT) 
+index.html
+
+Jika Anda ingin memasukkan atau mengedit data, gunakan Login Admin; sedangkan jika ingin membagikan akses pantau ke tim atau user site tertentu tanpa risiko data terubah, buatkan akun lewat Manajemen User lalu masuk lewat Login User Monitoring.   
+index.html
++ 1
+
+Apakah Anda sudah mencoba login menggunakan salah satu akun tersebut di halaman yang baru dibuka?
+
+ada sedikit penyesuaian, pada menu calon karyawan, pada bagian database calon karyawan bisakah di tambahkan menu status yang isinya : Belum diproses/Sedang diproses/hired/Gagal
+
+Penyesuaian sudah ditambahkan pada bagian Database Calon Karyawan di file index.html.   
+image_ec0d2e.jpg
+
+Perubahan yang Ditambahkan
+Menu Filter Status di Atas Tabel: tersedia tombol filter Semua, Belum diproses, Sedang diproses, Hired, dan Gagal lengkap dengan jumlah masing-masing kandidat.
+
+Kolom STATUS pada Tabel Database Calon Karyawan: status setiap kandidat otomatis terhitung dari data di menu Proses Rekrutmen:
+
+Belum diproses — kandidat belum dihubungkan/diproses pada PTK mana pun.
+
+Sedang diproses — kandidat sedang berjalan di salah satu tahapan seleksi (Proses / Hold).
+
+Hired — kandidat sudah berstatus Hired atau Signed / Hired / memiliki Tanggal PKWT.
+
+Gagal — kandidat berstatus Gugur / Reject, PKWT Batal, atau hasil MCU Unfit.
+
+Cara Update ke GitHub Pages
+Buka file index.html di repositori GitHub Anda (backupspa24-glitch/monitoring-rekrutmen-spa) lalu klik ikon Edit (pensil).
+
+Ganti seluruh isinya dengan isi file index.html yang baru ini (Ctrl + A lalu Ctrl + V).
+
+Klik Commit changes, tunggu ±1 menit, lalu refresh halaman di browser HP Anda.
+
+
+image_ec0d2e.jpg
+HTML icon
+index
+ HTML 
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
+Processed and analysed in code
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -134,6 +653,7 @@
       processes: [],
       users: [],
       filterMitra: "ALL",
+      filterCandidateStatus: "ALL",
       searchQuery: "",
       loading: false,
       errorMsg: "",
@@ -202,6 +722,41 @@
       const activeCount = related.filter(pr => pr.status_akhir === "Proses").length;
       const target = Math.max(1, parseInt(ptk.jumlah, 10) || 1);
       return { hiredCount, activeCount, target, totalLinked: related.length };
+    }
+
+    function getCandidateRecruitmentStatus(candidateId, allProcesses = state.processes) {
+      const related = allProcesses.filter(pr => pr.candidate_id === candidateId);
+      if (!related.length) return "Belum diproses";
+
+      const isHired = related.some(pr =>
+        pr.status_akhir === "Hired" ||
+        pr.status_pkwt === "Signed / Hired" ||
+        Boolean(pr.tgl_pkwt)
+      );
+      if (isHired) return "Hired";
+
+      const isOngoing = related.some(pr => {
+        const sa = (pr.status_akhir || "Proses").trim();
+        const pk = (pr.status_pkwt || "").trim();
+        return (sa === "Proses" || sa === "Hold") && pk !== "Batal";
+      });
+      if (isOngoing) return "Sedang diproses";
+
+      const isFailed = related.some(pr =>
+        pr.status_akhir === "Gugur / Reject" ||
+        pr.status_pkwt === "Batal" ||
+        (pr.hasil_mcu || "").toLowerCase() === "unfit"
+      );
+      if (isFailed) return "Gagal";
+
+      return "Belum diproses";
+    }
+
+    function getCandidateStatusBadgeClass(status) {
+      if (status === "Hired") return "bg-emerald-50 text-emerald-700 border border-emerald-200/80";
+      if (status === "Sedang diproses") return "bg-sky-50 text-sky-700 border border-sky-200/80";
+      if (status === "Gagal") return "bg-rose-50 text-rose-700 border border-rose-200/80";
+      return "bg-amber-50 text-amber-700 border border-amber-200/80";
     }
 
     function getStatusBadgeClass(status) {
@@ -1366,50 +1921,85 @@
               </form>
             ` : ""}
 
-            <div class="glass-card rounded-3xl p-5 sm:p-6">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm sm:text-base font-bold text-slate-900">Database Calon Karyawan <span class="ml-1.5 px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700">${m.visibleCandidates.length}</span></h3>
-              </div>
-              <div class="overflow-x-auto soft-scrollbar rounded-2xl border border-slate-200/70">
-                <table class="min-w-full text-xs text-left border-collapse">
-                  <thead>
-                    <tr class="border-b border-slate-200 text-slate-600 bg-slate-50/90">
-                      <th class="p-3 font-bold">NAMA</th>
-                      <th class="p-3 font-bold">NIK</th>
-                      <th class="p-3 font-bold">JK & STATUS</th>
-                      <th class="p-3 font-bold">DOMISILI</th>
-                      <th class="p-3 font-bold">PENDIDIKAN</th>
-                      <th class="p-3 font-bold">PENGALAMAN</th>
-                      <th class="p-3 font-bold">BMI</th>
-                      <th class="p-3 font-bold">POSISI DILAMAR</th>
-                      ${isAdmin ? `<th class="p-3 font-bold">Aksi</th>` : ""}
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100 bg-white/70">
-                    ${m.visibleCandidates.length ? m.visibleCandidates.map(c => `
-                      <tr class="hover:bg-blue-50/30 transition">
-                        <td class="p-3 font-bold text-slate-900">${escapeAttr(c.nama)}</td>
-                        <td class="p-3 text-slate-600 font-mono">${escapeAttr(c.nik)}</td>
-                        <td class="p-3 text-slate-600">${escapeAttr(c.jenis_kelamin) || "-"} ${c.status_pernikahan ? "• " + escapeAttr(c.status_pernikahan) : ""}</td>
-                        <td class="p-3 text-slate-700">${escapeAttr(c.domisili) || "-"}</td>
-                        <td class="p-3 text-slate-600">${escapeAttr(c.pendidikan) || "-"} ${c.jurusan ? "• " + escapeAttr(c.jurusan) : ""}</td>
-                        <td class="p-3 text-slate-600">${escapeAttr(c.pengalaman_kerja_terakhir) || "-"}</td>
-                        <td class="p-3 font-semibold text-slate-700">${c.bmi ?? "-"}</td>
-                        <td class="p-3 font-semibold text-blue-700">${escapeAttr(c.posisi_dilamar) || "-"}</td>
-                        ${isAdmin ? `
-                          <td class="p-3 whitespace-nowrap">
-                            <div class="flex items-center gap-1.5">
-                              <button onclick="startEditCandidate('${c.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition cursor-pointer">Perbarui</button>
-                              <button onclick="deleteCandidate('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold transition cursor-pointer">Hapus</button>
-                            </div>
-                          </td>
-                        ` : ""}
-                      </tr>
-                    `).join("") : `<tr><td colspan="9" class="p-8 text-center text-slate-400 font-medium">Belum ada data calon karyawan.</td></tr>`}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            ${(() => {
+              const candStatusOptions = ["Belum diproses", "Sedang diproses", "Hired", "Gagal"];
+              const candidatesWithStatus = m.visibleCandidates.map(c => ({
+                ...c,
+                _rekStatus: getCandidateRecruitmentStatus(c.id, state.processes)
+              }));
+              const statusCounts = {
+                ALL: candidatesWithStatus.length,
+                "Belum diproses": candidatesWithStatus.filter(c => c._rekStatus === "Belum diproses").length,
+                "Sedang diproses": candidatesWithStatus.filter(c => c._rekStatus === "Sedang diproses").length,
+                "Hired": candidatesWithStatus.filter(c => c._rekStatus === "Hired").length,
+                "Gagal": candidatesWithStatus.filter(c => c._rekStatus === "Gagal").length
+              };
+              const filteredCands = state.filterCandidateStatus === "ALL"
+                ? candidatesWithStatus
+                : candidatesWithStatus.filter(c => c._rekStatus === state.filterCandidateStatus);
+
+              return `
+                <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-sm sm:text-base font-bold text-slate-900">Database Calon Karyawan</h3>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700">${filteredCands.length}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onclick="state.filterCandidateStatus='ALL'; render();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${state.filterCandidateStatus === 'ALL' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        Semua (${statusCounts.ALL})
+                      </button>
+                      ${candStatusOptions.map(st => `
+                        <button type="button" onclick="state.filterCandidateStatus='${st}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${state.filterCandidateStatus === st ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                          ${st} (${statusCounts[st]})
+                        </button>
+                      `).join("")}
+                    </div>
+                  </div>
+                  <div class="overflow-x-auto soft-scrollbar rounded-2xl border border-slate-200/70">
+                    <table class="min-w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr class="border-b border-slate-200 text-slate-600 bg-slate-50/90">
+                          <th class="p-3 font-bold">NAMA</th>
+                          <th class="p-3 font-bold">NIK</th>
+                          <th class="p-3 font-bold">JK & STATUS</th>
+                          <th class="p-3 font-bold">DOMISILI</th>
+                          <th class="p-3 font-bold">PENDIDIKAN</th>
+                          <th class="p-3 font-bold">PENGALAMAN</th>
+                          <th class="p-3 font-bold">BMI</th>
+                          <th class="p-3 font-bold">POSISI DILAMAR</th>
+                          <th class="p-3 font-bold">STATUS</th>
+                          ${isAdmin ? `<th class="p-3 font-bold">Aksi</th>` : ""}
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100 bg-white/70">
+                        ${filteredCands.length ? filteredCands.map(c => `
+                          <tr class="hover:bg-blue-50/30 transition">
+                            <td class="p-3 font-bold text-slate-900">${escapeAttr(c.nama)}</td>
+                            <td class="p-3 text-slate-600 font-mono">${escapeAttr(c.nik)}</td>
+                            <td class="p-3 text-slate-600">${escapeAttr(c.jenis_kelamin) || "-"} ${c.status_pernikahan ? "• " + escapeAttr(c.status_pernikahan) : ""}</td>
+                            <td class="p-3 text-slate-700">${escapeAttr(c.domisili) || "-"}</td>
+                            <td class="p-3 text-slate-600">${escapeAttr(c.pendidikan) || "-"} ${c.jurusan ? "• " + escapeAttr(c.jurusan) : ""}</td>
+                            <td class="p-3 text-slate-600">${escapeAttr(c.pengalaman_kerja_terakhir) || "-"}</td>
+                            <td class="p-3 font-semibold text-slate-700">${c.bmi ?? "-"}</td>
+                            <td class="p-3 font-semibold text-blue-700">${escapeAttr(c.posisi_dilamar) || "-"}</td>
+                            <td class="p-3 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${getCandidateStatusBadgeClass(c._rekStatus)}">${c._rekStatus}</span></td>
+                            ${isAdmin ? `
+                              <td class="p-3 whitespace-nowrap">
+                                <div class="flex items-center gap-1.5">
+                                  <button onclick="startEditCandidate('${c.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition cursor-pointer">Perbarui</button>
+                                  <button onclick="deleteCandidate('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold transition cursor-pointer">Hapus</button>
+                                </div>
+                              </td>
+                            ` : ""}
+                          </tr>
+                        `).join("") : `<tr><td colspan="10" class="p-8 text-center text-slate-400 font-medium">Tidak ada data calon karyawan pada status ini.</td></tr>`}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `;
+            })()}
           </div>
         `;
       } else if (state.activeMenu === "processes") {
@@ -1713,3 +2303,5 @@
   <div id="app-root"></div>
 </body>
 </html>
+index.html
+Displaying index.html.
